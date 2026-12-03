@@ -231,11 +231,21 @@ struct ContentView: View {
                 }
 
                 Section {
-                    Text("Relay+ v\(appVersion)-test")
-                        .font(.footnote)
-                        .foregroundColor(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .listRowBackground(Color.clear)
+                    VStack(spacing: 6) {
+                        Text("Relay+ v\(appVersion)-test")
+                            .foregroundColor(.secondary)
+                        Button("Check for Updates") {
+                            updates.checkNow()
+                        }
+                        .buttonStyle(BorderlessButtonStyle())
+                        if !updates.status.isEmpty {
+                            Text(updates.status)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                    .font(.footnote)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .listRowBackground(Color.clear)
                 }
             }
             .listStyle(.grouped)

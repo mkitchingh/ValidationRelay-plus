@@ -21,6 +21,8 @@ final class UpdateChecker: ObservableObject {
 
     /// Set when a newer release than the installed one exists.
     @Published private(set) var available: Release?
+    /// Result of the last check the user started, for the settings screen.
+    @Published private(set) var status: String = ""
 
     private let latestURL = URL(string: "https://api.github.com/repos/mkitchingh/ValidationRelay-plus/releases/latest")!
     private let checkInterval: TimeInterval = 24 * 60 * 60
@@ -52,7 +54,13 @@ final class UpdateChecker: ObservableObject {
         }
     }
 
-    func check() {
+    /// Checks right away and reports the result on screen.
+    func checkNow() {
+        status = "Checking…"
+        check(manual: true)
+    }
+
+    func check(manual: Bool = false) {
         guard !checking else { return }
         checking = true
         var request = URLRequest(url: latestURL, timeoutInterval: 20)
@@ -64,9 +72,16 @@ final class UpdateChecker: ObservableObject {
                 guard let self else { return }
                 self.checking = false
                 // On a network error, keep what we had and try again next hour.
-                guard let release else { return }
+                guard let release else {
+                    if manual { self.status = "Couldn't reach GitHub. Try again later." }
+                    return
+                }
                 UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: self.lastCheckKey)
-                self.available = Self.isNewer(release.version, than: self.installedVersion) ? release : nil
+                let newer = Self.isNewer(release.version, than: self.installedVersion)
+                self.available = newer ? release : nil
+                if manual {
+                    self.status = newer ? "v\(release.version) is available" : "Up to date"
+                }
             }
         }.resume()
     }

@@ -118,8 +118,9 @@ check-ins; the immediate alerts use healthchecks.io's `/fail` URL.
 
 ## Updating
 
-Once a day the app checks GitHub for a newer release. If there is one, a row
-appears at the top of the screen with **Release Notes** and **Update**. Read the
+Once a day the app checks GitHub for a newer release. To check right away, tap
+**Check for Updates** at the bottom of the screen. If there is a newer release,
+a row appears at the top of the screen with **Release Notes** and **Update**. Read the
 release notes first: some updates need a setting changed or a new code entered.
 
 **Update** installs through TrollStore, which needs one setting:
@@ -135,7 +136,7 @@ If TrollStore opens and nothing happens, that setting is off. You can also tap
 
 After the update, reopen Validation Relay+. The relay is offline until you do.
 
-The daily check is a single request to GitHub's public API. Nothing about you
+The check is a single request to GitHub's public API. Nothing about you
 or your relay is sent.
 
 ## Related
