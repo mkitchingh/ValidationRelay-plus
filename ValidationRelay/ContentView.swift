@@ -21,6 +21,8 @@ struct ContentView: View {
     @State private var pendingAction: PendingAction? = nil
     @State private var showingIdentityEntry = false
     @State private var copiedIdentity = false
+    @AppStorage(HealthMonitor.urlKey) private var heartbeatURL = ""
+    @ObservedObject private var health = HealthMonitor.shared
     
     @ObservedObject var relayConnectionManager: RelayConnectionManager
 
@@ -134,6 +136,27 @@ struct ContentView: View {
                 }
                 
                 Section {
+                    TextField("Check URL (https://hc-ping.com/...)", text: $heartbeatURL)
+                        .textContentType(.URL)
+                        .keyboardType(.URL)
+                        .autocorrectionDisabled()
+                        .autocapitalization(.none)
+                    Button("Send Test") {
+                        health.sendTest()
+                    }
+                    .disabled(heartbeatURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    if !health.status.isEmpty {
+                        Text(health.status)
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+                    }
+                } header: {
+                    Text("Alerts")
+                } footer: {
+                    Text("Requires a free healthchecks.io account. Create a check there and paste its ping URL here. You'll get an email if this relay stops checking in or reports a problem. Leave blank to turn alerts off.")
+                }
+
+                Section {
                     // Navigation to Log page
                     NavigationLink(destination: LogView(logItems: relayConnectionManager.logItems)) {
                         Text("Log")
@@ -156,7 +179,7 @@ struct ContentView: View {
                 }
 
                 Section {
-                    Text("Relay+ v\(appVersion)")
+                    Text("Relay+ v\(appVersion)-test")
                         .font(.footnote)
                         .foregroundColor(.secondary)
                         .frame(maxWidth: .infinity, alignment: .center)

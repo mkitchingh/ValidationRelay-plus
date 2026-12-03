@@ -34,6 +34,8 @@ on top of v1.8 under his name.
 - **Confirmations.** Generating a new identity and resetting the registration
   code both ask first. Resetting the code also creates a new identity, because
   a new registration needs one.
+- **Alerts.** Optional email alerts through a free healthchecks.io check if
+  the relay goes offline or hits a problem. See [Alerts](#alerts).
 - **Reliability fixes** (Xare123, PR #17). Validation errors and timeouts
   are handled instead of crashing the app, reconnects are more dependable,
   low-level memory leaks are fixed, and the registration secret is kept in
@@ -81,6 +83,33 @@ Buttons under **Identity settings**:
   or moving to a new phone, so you don't have to register again.
 - **Generate New Identity** — makes a fresh one. You'll have to register again,
   because Apple activates each serial only once.
+
+## Alerts
+
+Validation Relay+ can email you when something goes wrong, through a free
+[healthchecks.io](https://healthchecks.io) account. It stays quiet when
+everything is working.
+
+1. Create a free account at [healthchecks.io](https://healthchecks.io) and add a
+   check. Set **Period** to 5 minutes and **Grace** to 5 minutes.
+2. Copy the check's ping URL (it looks like `https://hc-ping.com/...`).
+3. In the app, paste it into **Alerts** and tap **Send Test**. The check should
+   show as up on healthchecks.io.
+
+While the relay is connected, the app checks in once a minute. You get one
+email when something goes wrong, and one when it recovers:
+
+- **Check-ins stop:** the relay is disconnected, the app was closed or killed,
+  or the phone is off or offline.
+- **Immediate alert, with the reason:**
+  - Validation data failed twice in a row.
+  - The app couldn't read the device identifiers OpenBubbles asked for.
+  - The relay issued a new registration code, so OpenBubbles needs the new one.
+  - The connection dropped more than 3 times in 10 minutes.
+
+Brief drops that reconnect on their own don't alert. Leave the field blank to
+turn alerts off. Any heartbeat service that takes a ping URL works for
+check-ins; the immediate alerts use healthchecks.io's `/fail` URL.
 
 ## Related
 
