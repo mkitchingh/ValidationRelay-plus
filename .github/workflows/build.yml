@@ -19,11 +19,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Xcode 16.4 is the newest Xcode that still builds for iOS 14, the
+      # oldest iOS this app supports. Fail rather than build with another.
+      - name: Use Xcode 16.4
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app && xcodebuild -version
+
       - name: Install ldid
         run: brew install ldid
 
       - name: Build ValidationRelay.tipa
         run: ./build.sh
+
+      # Stop if the app no longer installs on every supported iPhone.
+      - name: Check the build supports iOS 14 and Apple devices only
+        run: |
+          APP=DerivedData/ValidationRelay/Build/Products/Release-iphoneos/ValidationRelay.app
+          MIN=$(plutil -extract MinimumOSVersion raw "$APP/Info.plist")
+          ARCHS=$(lipo -archs "$APP/ValidationRelay")
+          echo "MinimumOSVersion=$MIN archs=$ARCHS size=$(stat -f%z ValidationRelay.tipa) bytes"
+          test "$MIN" = "14.0" || { echo "::error::MinimumOSVersion is $MIN, expected 14.0"; exit 1; }
+          test "$ARCHS" = "arm64" || { echo "::error::Unexpected architectures: $ARCHS"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:

@@ -19,13 +19,13 @@ struct ContentView: View {
     /// Backed by the same UserDefaults key MacIdentityStore.isEnabled reads.
     @AppStorage("macIdentityEnabled") private var macIdentityEnabled = false
     @State private var pendingAction: PendingAction? = nil
-    @State private var showingIdentityEntry = false
+    /// One sheet at a time, from a single .sheet modifier: iOS 14 mishandles
+    /// several .sheet modifiers in the same screen.
+    @State private var activeSheet: ActiveSheet? = nil
     @State private var copiedIdentity = false
     @AppStorage(HealthMonitor.urlKey) private var heartbeatURL = ""
     @ObservedObject private var health = HealthMonitor.shared
-    @State private var showingAlertsInfo = false
     @ObservedObject private var updates = UpdateChecker.shared
-    @State private var showingUpdate = false
     
     @ObservedObject var relayConnectionManager: RelayConnectionManager
 
@@ -82,15 +82,12 @@ struct ContentView: View {
                                 }
                                 .buttonStyle(PillButtonStyle(prominent: false))
                                 Button("Update") {
-                                    showingUpdate = true
+                                    activeSheet = .update
                                 }
                                 .buttonStyle(PillButtonStyle(prominent: true))
                             }
                         }
                         .padding(.vertical, 6)
-                    }
-                    .sheet(isPresented: $showingUpdate) {
-                        UpdateSheet(release: release)
                     }
                 }
                 Section {
@@ -158,7 +155,7 @@ struct ContentView: View {
                             copiedIdentity = true
                         }
                         Button("Enter Identity...") {
-                            showingIdentityEntry = true
+                            activeSheet = .identityEntry
                         }
                         Button("Generate New Identity") {
                             pendingAction = .newIdentity
@@ -190,7 +187,7 @@ struct ContentView: View {
                     HStack(spacing: 6) {
                         Text("Alerts")
                         Button {
-                            showingAlertsInfo = true
+                            activeSheet = .alertsInfo
                         } label: {
                             Image(systemName: "info.circle")
                         }
@@ -199,9 +196,6 @@ struct ContentView: View {
                     }
                 } footer: {
                     Text("Requires a free healthchecks.io account.")
-                }
-                .sheet(isPresented: $showingAlertsInfo) {
-                    AlertsInfoView()
                 }
 
                 Section {
@@ -269,11 +263,20 @@ struct ContentView: View {
         .alert(item: $pendingAction) { action in
             confirmation(for: action)
         }
-        .sheet(isPresented: $showingIdentityEntry) {
-            IdentityEntryView(current: macIdentity) { identity in
-                MacIdentityStore.save(identity)
-                relayConnectionManager.logItems.log("Mac identity entered manually")
-                refreshIdentity()
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .identityEntry:
+                IdentityEntryView(current: macIdentity) { identity in
+                    MacIdentityStore.save(identity)
+                    relayConnectionManager.logItems.log("Mac identity entered manually")
+                    refreshIdentity()
+                }
+            case .alertsInfo:
+                AlertsInfoView()
+            case .update:
+                if let release = updates.available {
+                    UpdateSheet(release: release)
+                }
             }
         }
         
@@ -281,6 +284,11 @@ struct ContentView: View {
     
     // MARK: - Mac identity
     
+    enum ActiveSheet: String, Identifiable {
+        case identityEntry, alertsInfo, update
+        var id: String { rawValue }
+    }
+
     enum PendingAction: Identifiable {
         case newIdentity
         case resetRegistration
