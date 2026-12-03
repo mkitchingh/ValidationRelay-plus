@@ -314,7 +314,7 @@ struct AlertsInfoView: View {
     ]
 
     private let steps = [
-        "Create a free account at healthchecks.io and add a check. Set Period and Grace to 5 minutes.",
+        "Create a free account at healthchecks.io and add a check. Set both Period and Grace Time to 5 minutes. The defaults (1 day and 1 hour) are much too slow.",
         "Copy the check's ping URL and paste it here.",
         "Tap Send Test. This only confirms the app can reach your check, which then shows as up on healthchecks.io. It doesn't send an email."
     ]

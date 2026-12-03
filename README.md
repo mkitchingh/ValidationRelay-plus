@@ -91,13 +91,14 @@ Validation Relay+ can email you when something goes wrong, through a free
 everything is working.
 
 1. Create a free account at [healthchecks.io](https://healthchecks.io) and add a
-   check. Set **Period** to 5 minutes and **Grace** to 5 minutes.
+   check. Set **Period** to 5 minutes and **Grace Time** to 5 minutes. The
+   defaults (1 day and 1 hour) are much too slow and would delay alerts by a day.
 2. Copy the check's ping URL (it looks like `https://hc-ping.com/...`).
 3. In the app, paste it into **Alerts** and tap **Send Test**. The check should
    show as up on healthchecks.io. Send Test only confirms the connection; it
    doesn't send an email.
 
-While the relay is connected, the app checks in once a minute. You get one
+While the relay is connected, the app checks in every 5 minutes. You get one
 email when something goes wrong, and one when it recovers:
 
 - **Check-ins stop:** the relay is disconnected, the app was closed or killed,

@@ -5,7 +5,7 @@
 //  Optional alerting through a heartbeat service such as healthchecks.io.
 //
 //  While the relay is connected and registered, the app checks in with the
-//  configured URL once a minute. If the check-ins stop (relay disconnected,
+//  configured URL every 5 minutes. If the check-ins stop (relay disconnected,
 //  app closed or killed, phone off or offline), the service notices the
 //  silence and sends an alert. For problems the app can see while it is still
 //  running, it calls the same URL with /fail appended and a short reason, so
@@ -28,7 +28,7 @@ final class HealthMonitor: ObservableObject {
         case validation, identifiers, newCode, unstable
     }
 
-    private let checkInInterval: TimeInterval = 60
+    private let checkInInterval: TimeInterval = 5 * 60
     /// More than this many connection drops inside `unstableWindow` is reported.
     private let unstableDropLimit = 3
     private let unstableWindow: TimeInterval = 10 * 60
@@ -128,6 +128,8 @@ final class HealthMonitor: ObservableObject {
         if !previous.isEmpty, previous != code {
             raise(.newCode, "The relay issued a new registration code. Open Validation Relay+ and enter the new code in OpenBubbles on each device.")
         }
+        // Check in now rather than waiting up to 5 minutes for the timer.
+        tick()
     }
 
     func validationSucceeded() {
