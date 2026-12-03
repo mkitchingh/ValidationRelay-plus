@@ -15,6 +15,7 @@ struct ValidationRelayApp: App {
         // Runs before any view reads the stored value.
         MacIdentityStore.setDefaultIfNeeded()
         HealthMonitor.shared.start()
+        UpdateChecker.shared.start()
     }
 
     var body: some Scene {

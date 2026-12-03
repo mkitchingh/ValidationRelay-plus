@@ -36,6 +36,9 @@ on top of v1.8 under his name.
   a new registration needs one.
 - **Alerts.** Optional email alerts through a free healthchecks.io check if
   the relay goes offline or hits a problem. See [Alerts](#alerts).
+- **Update notice.** The app shows when a new release is out, with a link to
+  the release notes and one-tap install through TrollStore. See
+  [Updating](#updating).
 - **Reliability fixes** (Xare123, PR #17). Validation errors and timeouts
   are handled instead of crashing the app, reconnects are more dependable,
   low-level memory leaks are fixed, and the registration secret is kept in
@@ -112,6 +115,28 @@ email when something goes wrong, and one when it recovers:
 Brief drops that reconnect on their own don't alert. Leave the field blank to
 turn alerts off. Any heartbeat service that takes a ping URL works for
 check-ins; the immediate alerts use healthchecks.io's `/fail` URL.
+
+## Updating
+
+Once a day the app checks GitHub for a newer release. If there is one, a row
+appears at the top of the screen with **Release Notes** and **Update**. Read the
+release notes first: some updates need a setting changed or a new code entered.
+
+**Update** installs through TrollStore, which needs one setting:
+
+1. Open TrollStore, go to **Settings**, and turn on **URL Scheme Enabled**.
+   It's off by default.
+2. The first time you turn it on, TrollStore rebuilds the icon cache. The screen
+   goes blank for a moment and TrollStore moves to the last spot on your Home
+   Screen. This is normal.
+
+If TrollStore opens and nothing happens, that setting is off. You can also tap
+**Download .tipa Instead** and install it as in [Install](#install).
+
+After the update, reopen Validation Relay+. The relay is offline until you do.
+
+The daily check is a single request to GitHub's public API. Nothing about you
+or your relay is sent.
 
 ## Related
 

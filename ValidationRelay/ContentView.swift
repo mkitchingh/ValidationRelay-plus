@@ -24,6 +24,8 @@ struct ContentView: View {
     @AppStorage(HealthMonitor.urlKey) private var heartbeatURL = ""
     @ObservedObject private var health = HealthMonitor.shared
     @State private var showingAlertsInfo = false
+    @ObservedObject private var updates = UpdateChecker.shared
+    @State private var showingUpdate = false
     
     @ObservedObject var relayConnectionManager: RelayConnectionManager
 
@@ -58,6 +60,43 @@ struct ContentView: View {
     var body: some View {
         NavigationView {
             List {
+                if let release = updates.available {
+                    Section {
+                        HStack(spacing: 12) {
+                            Image(systemName: "arrow.down.app.fill")
+                                .font(.title)
+                                .foregroundColor(.accentColor)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Update available: v\(release.version)")
+                                    .fontWeight(.semibold)
+                                Text("You have v\(appVersion)")
+                                    .font(.footnote)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                        .padding(.top, 4)
+                        HStack(spacing: 10) {
+                            Button {
+                                updates.openReleaseNotes()
+                            } label: {
+                                Text("Release Notes").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            Button {
+                                showingUpdate = true
+                            } label: {
+                                Text("Update").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                        .controlSize(.large)
+                        .padding(.bottom, 4)
+                    }
+                    .listRowSeparator(.hidden)
+                    .sheet(isPresented: $showingUpdate) {
+                        UpdateSheet(release: release)
+                    }
+                }
                 Section {
                     Toggle("Relay", isOn: $wantRelayConnected)
                         .onChange(of: wantRelayConnected) { newValue in
@@ -301,7 +340,69 @@ struct ContentView: View {
 
 }
 
-/// Lets the user restore a saved identity, or enter one used elsewhere.
+/// Shown before updating: release notes first, then what TrollStore needs.
+struct UpdateSheet: View {
+    let release: UpdateChecker.Release
+    @Environment(\.presentationMode) private var presentationMode
+
+    var body: some View {
+        NavigationView {
+            List {
+                Section {
+                    (Text("Read the release notes before updating.").bold()
+                     + Text(" Some updates need a setting changed or a new code entered."))
+                    Button("Release Notes") {
+                        UpdateChecker.shared.openReleaseNotes()
+                    }
+                }
+                Section {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("In TrollStore, go to Settings and turn on ") + Text("URL Scheme Enabled").bold() + Text(". It's off by default.")
+                        Text("The first time you turn it on, TrollStore rebuilds the icon cache. The screen goes blank for a moment and TrollStore moves to the last spot on your Home Screen.")
+                        Text("If TrollStore opens and nothing happens, the setting is off.")
+                    }
+                    .padding(.vertical, 4)
+                } header: {
+                    Text("Requires a TrollStore setting")
+                }
+                Section {
+                    Text("Reopen Validation Relay+. The relay is offline until you do.")
+                } header: {
+                    Text("After updating")
+                }
+                Section {
+                    Button {
+                        UpdateChecker.shared.installWithTrollStore()
+                        presentationMode.wrappedValue.dismiss()
+                    } label: {
+                        Text("Install with TrollStore").bold().frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                    Button {
+                        UpdateChecker.shared.download()
+                        presentationMode.wrappedValue.dismiss()
+                    } label: {
+                        Text("Download .tipa Instead").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 10, leading: 0, bottom: 0, trailing: 0))
+                }
+                .listRowSeparator(.hidden)
+            }
+            .listStyle(.insetGrouped)
+            .navigationBarTitle("Update to v\(release.version)", displayMode: .inline)
+            .navigationBarItems(
+                leading: Button("Cancel") { presentationMode.wrappedValue.dismiss() }
+            )
+        }
+    }
+}
+
 /// Details behind the (i) button in the Alerts section.
 struct AlertsInfoView: View {
     @Environment(\.presentationMode) private var presentationMode
@@ -363,6 +464,7 @@ struct AlertsInfoView: View {
     }
 }
 
+/// Lets the user restore a saved identity, or enter one used elsewhere.
 struct IdentityEntryView: View {
     let current: MacIdentity?
     let onSave: (MacIdentity) -> Void
