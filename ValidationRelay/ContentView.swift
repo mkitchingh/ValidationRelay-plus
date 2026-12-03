@@ -62,37 +62,33 @@ struct ContentView: View {
             List {
                 if let release = updates.available {
                     Section {
-                        HStack(spacing: 12) {
-                            Image(systemName: "arrow.down.app.fill")
-                                .font(.title)
-                                .foregroundColor(.accentColor)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Update available: v\(release.version)")
-                                    .fontWeight(.semibold)
-                                Text("You have v\(appVersion)")
-                                    .font(.footnote)
-                                    .foregroundColor(.secondary)
+                        VStack(spacing: 12) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "arrow.down.app.fill")
+                                    .font(.title)
+                                    .foregroundColor(.accentColor)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Update available: v\(release.version)")
+                                        .fontWeight(.semibold)
+                                    Text("You have v\(appVersion)")
+                                        .font(.footnote)
+                                        .foregroundColor(.secondary)
+                                }
+                                Spacer()
+                            }
+                            HStack(spacing: 10) {
+                                Button("Release Notes") {
+                                    updates.openReleaseNotes()
+                                }
+                                .buttonStyle(PillButtonStyle(prominent: false))
+                                Button("Update") {
+                                    showingUpdate = true
+                                }
+                                .buttonStyle(PillButtonStyle(prominent: true))
                             }
                         }
-                        .padding(.top, 4)
-                        HStack(spacing: 10) {
-                            Button {
-                                updates.openReleaseNotes()
-                            } label: {
-                                Text("Release Notes").frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.bordered)
-                            Button {
-                                showingUpdate = true
-                            } label: {
-                                Text("Update").frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.borderedProminent)
-                        }
-                        .controlSize(.large)
-                        .padding(.bottom, 4)
+                        .padding(.vertical, 6)
                     }
-                    .listRowSeparator(.hidden)
                     .sheet(isPresented: $showingUpdate) {
                         UpdateSheet(release: release)
                     }
@@ -350,6 +346,25 @@ struct ContentView: View {
 
 }
 
+/// A full-width rounded button. Works on iOS 14, unlike the built-in
+/// bordered styles, which need iOS 15.
+struct PillButtonStyle: ButtonStyle {
+    let prominent: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.semibold))
+            .foregroundColor(prominent ? .white : .accentColor)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(prominent ? Color.accentColor : Color.accentColor.opacity(0.12))
+            )
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
 /// Shown before updating: release notes first, then what TrollStore needs.
 struct UpdateSheet: View {
     let release: UpdateChecker.Release
@@ -381,28 +396,21 @@ struct UpdateSheet: View {
                     Text("After updating")
                 }
                 Section {
-                    Button {
-                        UpdateChecker.shared.installWithTrollStore()
-                        presentationMode.wrappedValue.dismiss()
-                    } label: {
-                        Text("Install with TrollStore").bold().frame(maxWidth: .infinity)
+                    VStack(spacing: 10) {
+                        Button("Install with TrollStore") {
+                            UpdateChecker.shared.installWithTrollStore()
+                            presentationMode.wrappedValue.dismiss()
+                        }
+                        .buttonStyle(PillButtonStyle(prominent: true))
+                        Button("Download .tipa Instead") {
+                            UpdateChecker.shared.download()
+                            presentationMode.wrappedValue.dismiss()
+                        }
+                        .buttonStyle(PillButtonStyle(prominent: false))
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
-                    Button {
-                        UpdateChecker.shared.download()
-                        presentationMode.wrappedValue.dismiss()
-                    } label: {
-                        Text("Download .tipa Instead").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 10, leading: 0, bottom: 0, trailing: 0))
                 }
-                .listRowSeparator(.hidden)
             }
             .listStyle(.insetGrouped)
             .navigationBarTitle("Update to v\(release.version)", displayMode: .inline)
