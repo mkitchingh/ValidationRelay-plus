@@ -23,6 +23,7 @@ struct ContentView: View {
     @State private var copiedIdentity = false
     @AppStorage(HealthMonitor.urlKey) private var heartbeatURL = ""
     @ObservedObject private var health = HealthMonitor.shared
+    @State private var showingAlertsInfo = false
     
     @ObservedObject var relayConnectionManager: RelayConnectionManager
 
@@ -151,9 +152,21 @@ struct ContentView: View {
                             .foregroundColor(.secondary)
                     }
                 } header: {
-                    Text("Alerts")
+                    HStack(spacing: 6) {
+                        Text("Alerts")
+                        Button {
+                            showingAlertsInfo = true
+                        } label: {
+                            Image(systemName: "info.circle")
+                        }
+                        .buttonStyle(BorderlessButtonStyle())
+                        .accessibilityLabel("About alerts")
+                    }
                 } footer: {
-                    Text("Requires a free healthchecks.io account. Create a check there and paste its ping URL here. You'll get an email if this relay stops checking in or reports a problem. Leave blank to turn alerts off.")
+                    Text("Requires a free healthchecks.io account.")
+                }
+                .sheet(isPresented: $showingAlertsInfo) {
+                    AlertsInfoView()
                 }
 
                 Section {
@@ -289,6 +302,67 @@ struct ContentView: View {
 }
 
 /// Lets the user restore a saved identity, or enter one used elsewhere.
+/// Details behind the (i) button in the Alerts section.
+struct AlertsInfoView: View {
+    @Environment(\.presentationMode) private var presentationMode
+
+    private let triggers = [
+        "The relay stops checking in (disconnected, app closed, or phone off or offline)",
+        "Validation data fails",
+        "The relay issues a new registration code",
+        "The connection keeps dropping"
+    ]
+
+    private let steps = [
+        "Create a free account at healthchecks.io and add a check. Set Period and Grace to 5 minutes.",
+        "Copy the check's ping URL and paste it here.",
+        "Tap Send Test. This only confirms the app can reach your check, which then shows as up on healthchecks.io. It doesn't send an email."
+    ]
+
+    var body: some View {
+        NavigationView {
+            List {
+                Section {
+                    Text("Sends one email when this relay has a problem and another when it recovers.")
+                }
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(triggers, id: \.self) { item in
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text("•")
+                                Text(item)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 4)
+                } header: {
+                    Text("Alerts are sent when")
+                }
+                Section {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text("\(index + 1).")
+                                Text(step)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 4)
+                } header: {
+                    Text("Setup")
+                } footer: {
+                    Text("Leave the URL blank to turn alerts off.")
+                }
+            }
+            .listStyle(.insetGrouped)
+            .navigationBarTitle("Alerts", displayMode: .inline)
+            .navigationBarItems(
+                trailing: Button("Done") { presentationMode.wrappedValue.dismiss() }
+            )
+        }
+    }
+}
+
 struct IdentityEntryView: View {
     let current: MacIdentity?
     let onSave: (MacIdentity) -> Void

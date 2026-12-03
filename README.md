@@ -94,7 +94,8 @@ everything is working.
    check. Set **Period** to 5 minutes and **Grace** to 5 minutes.
 2. Copy the check's ping URL (it looks like `https://hc-ping.com/...`).
 3. In the app, paste it into **Alerts** and tap **Send Test**. The check should
-   show as up on healthchecks.io.
+   show as up on healthchecks.io. Send Test only confirms the connection; it
+   doesn't send an email.
 
 While the relay is connected, the app checks in once a minute. You get one
 email when something goes wrong, and one when it recovers:
