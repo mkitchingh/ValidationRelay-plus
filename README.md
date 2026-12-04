@@ -8,7 +8,7 @@ doesn't get lost.
 
 It also includes the reliability fixes from
 [Xare123's pull request #17](https://github.com/JJTech0130/ValidationRelay/pull/17),
-which wasn't been merged into the original JJTech release. His commits are applied
+which hasn't been merged into the original JJTech release. His commits are applied
 on top of v1.8 under his name.
 
 <p align="center">
@@ -36,6 +36,8 @@ on top of v1.8 under his name.
   a new registration needs one.
 - **Alerts.** Optional email alerts through a free healthchecks.io check if
   the relay goes offline or hits a problem. See [Alerts](#alerts).
+- **New icon.** <img src="docs/relay-plus-icon.png" width="28" align="top" alt="">
+  A crate with a green plus, so it's easy to tell apart from the original app.
 - **Update notice.** The app shows when a new release is out, with a link to
   the release notes and one-tap install through TrollStore. See
   [Updating](#updating).
