@@ -19,8 +19,13 @@ struct ContentView: View {
     /// Backed by the same UserDefaults key MacIdentityStore.isEnabled reads.
     @AppStorage("macIdentityEnabled") private var macIdentityEnabled = false
     @State private var pendingAction: PendingAction? = nil
-    @State private var showingIdentityEntry = false
+    /// One sheet at a time, from a single .sheet modifier: iOS 14 mishandles
+    /// several .sheet modifiers in the same screen.
+    @State private var activeSheet: ActiveSheet? = nil
     @State private var copiedIdentity = false
+    @AppStorage(HealthMonitor.urlKey) private var heartbeatURL = ""
+    @ObservedObject private var health = HealthMonitor.shared
+    @ObservedObject private var updates = UpdateChecker.shared
     
     @ObservedObject var relayConnectionManager: RelayConnectionManager
 
@@ -55,6 +60,36 @@ struct ContentView: View {
     var body: some View {
         NavigationView {
             List {
+                if let release = updates.available {
+                    Section {
+                        VStack(spacing: 12) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "arrow.down.app.fill")
+                                    .font(.title)
+                                    .foregroundColor(.accentColor)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Update available: v\(release.version)")
+                                        .fontWeight(.semibold)
+                                    Text("You have v\(appVersion)")
+                                        .font(.footnote)
+                                        .foregroundColor(.secondary)
+                                }
+                                Spacer()
+                            }
+                            HStack(spacing: 10) {
+                                Button("Release Notes") {
+                                    updates.openReleaseNotes()
+                                }
+                                .buttonStyle(PillButtonStyle(prominent: false))
+                                Button("Update") {
+                                    activeSheet = .update
+                                }
+                                .buttonStyle(PillButtonStyle(prominent: true))
+                            }
+                        }
+                        .padding(.vertical, 6)
+                    }
+                }
                 Section {
                     Toggle("Relay", isOn: $wantRelayConnected)
                         .onChange(of: wantRelayConnected) { newValue in
@@ -89,8 +124,9 @@ struct ContentView: View {
                         wantRelayConnected = false
                     }
                     if (selectedRelay == "Custom") {
-                        TextField("Custom Relay Server URL", text: $customRelayURL)
+                        TextField("Custom Relay Server URL", text: $customRelayURL, onCommit: hideKeyboard)
                             .textContentType(.URL)
+                            .keyboardType(.URL)
                             .autocorrectionDisabled()
                             .autocapitalization(.none)
                     }
@@ -120,7 +156,7 @@ struct ContentView: View {
                             copiedIdentity = true
                         }
                         Button("Enter Identity...") {
-                            showingIdentityEntry = true
+                            activeSheet = .identityEntry
                         }
                         Button("Generate New Identity") {
                             pendingAction = .newIdentity
@@ -133,6 +169,37 @@ struct ContentView: View {
                     }
                 }
                 
+                Section {
+                    TextField("Check URL (https://hc-ping.com/...)", text: $heartbeatURL, onCommit: hideKeyboard)
+                        .textContentType(.URL)
+                        .keyboardType(.URL)
+                        .autocorrectionDisabled()
+                        .autocapitalization(.none)
+                    Button("Send Test") {
+                        hideKeyboard()
+                        health.sendTest()
+                    }
+                    .disabled(heartbeatURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    if !health.status.isEmpty {
+                        Text(health.status)
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+                    }
+                } header: {
+                    HStack(spacing: 6) {
+                        Text("Alerts")
+                        Button {
+                            activeSheet = .alertsInfo
+                        } label: {
+                            Image(systemName: "info.circle")
+                        }
+                        .buttonStyle(BorderlessButtonStyle())
+                        .accessibilityLabel("About alerts")
+                    }
+                } footer: {
+                    Text("Requires a free healthchecks.io account.")
+                }
+
                 Section {
                     // Navigation to Log page
                     NavigationLink(destination: LogView(logItems: relayConnectionManager.logItems)) {
@@ -156,11 +223,25 @@ struct ContentView: View {
                 }
 
                 Section {
-                    Text("Relay+ v\(appVersion)")
-                        .font(.footnote)
-                        .foregroundColor(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .listRowBackground(Color.clear)
+                    VStack(spacing: 6) {
+                        Text("Relay+ v\(appVersion)")
+                            .foregroundColor(.secondary)
+                        Button("Check for Updates") {
+                            updates.checkNow {
+                                if updates.available != nil {
+                                    activeSheet = .update
+                                }
+                            }
+                        }
+                        .buttonStyle(BorderlessButtonStyle())
+                        if !updates.status.isEmpty {
+                            Text(updates.status)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                    .font(.footnote)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .listRowBackground(Color.clear)
                 }
             }
             .listStyle(.grouped)
@@ -173,6 +254,10 @@ struct ContentView: View {
                 }
             }
             .onChange(of: scenePhase) { newPhase in
+                HealthMonitor.shared.appActiveChanged(newPhase == .active)
+                if newPhase != .active {
+                    hideKeyboard()
+                }
                 guard newPhase == .active,
                       wantRelayConnected,
                       let url = getCurrentRelayURL() else {
@@ -188,11 +273,20 @@ struct ContentView: View {
         .alert(item: $pendingAction) { action in
             confirmation(for: action)
         }
-        .sheet(isPresented: $showingIdentityEntry) {
-            IdentityEntryView(current: macIdentity) { identity in
-                MacIdentityStore.save(identity)
-                relayConnectionManager.logItems.log("Mac identity entered manually")
-                refreshIdentity()
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .identityEntry:
+                IdentityEntryView(current: macIdentity) { identity in
+                    MacIdentityStore.save(identity)
+                    relayConnectionManager.logItems.log("Mac identity entered manually")
+                    refreshIdentity()
+                }
+            case .alertsInfo:
+                AlertsInfoView()
+            case .update:
+                if let release = updates.available {
+                    UpdateSheet(release: release)
+                }
             }
         }
         
@@ -200,6 +294,11 @@ struct ContentView: View {
     
     // MARK: - Mac identity
     
+    enum ActiveSheet: String, Identifiable {
+        case identityEntry, alertsInfo, update
+        var id: String { rawValue }
+    }
+
     enum PendingAction: Identifiable {
         case newIdentity
         case resetRegistration
@@ -212,6 +311,11 @@ struct ContentView: View {
         }
     }
     
+    /// Closes the keyboard, whichever field has it. Works on iOS 14.
+    func hideKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+
     var hasRegistration: Bool {
         !relayConnectionManager.savedRegistrationCode.isEmpty
     }
@@ -263,6 +367,144 @@ struct ContentView: View {
         }
     }
 
+}
+
+/// A full-width rounded button. Works on iOS 14, unlike the built-in
+/// bordered styles, which need iOS 15.
+struct PillButtonStyle: ButtonStyle {
+    let prominent: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.semibold))
+            .foregroundColor(prominent ? .white : .accentColor)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(prominent ? Color.accentColor : Color.accentColor.opacity(0.12))
+            )
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+/// Shown before updating: release notes first, then what TrollStore needs.
+struct UpdateSheet: View {
+    let release: UpdateChecker.Release
+    @Environment(\.presentationMode) private var presentationMode
+
+    var body: some View {
+        NavigationView {
+            List {
+                Section {
+                    (Text("Read the release notes before updating.").bold()
+                     + Text(" Some updates need a setting changed or a new code entered."))
+                    Button("Release Notes") {
+                        UpdateChecker.shared.openReleaseNotes()
+                    }
+                }
+                Section {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("In TrollStore, go to Settings and turn on ") + Text("URL Scheme Enabled").bold() + Text(". It's off by default.")
+                        Text("The first time you turn it on, TrollStore rebuilds the icon cache. The screen goes blank for a moment and TrollStore moves to the last spot on your Home Screen.")
+                        Text("If TrollStore opens and nothing happens, the setting is off.")
+                    }
+                    .padding(.vertical, 4)
+                } header: {
+                    Text("Requires a TrollStore setting")
+                }
+                Section {
+                    Text("Reopen Validation Relay+. The relay is offline until you do.")
+                } header: {
+                    Text("After updating")
+                }
+                Section {
+                    VStack(spacing: 10) {
+                        Button("Install with TrollStore") {
+                            UpdateChecker.shared.installWithTrollStore()
+                            presentationMode.wrappedValue.dismiss()
+                        }
+                        .buttonStyle(PillButtonStyle(prominent: true))
+                        Button("Download .tipa Instead") {
+                            UpdateChecker.shared.download()
+                            presentationMode.wrappedValue.dismiss()
+                        }
+                        .buttonStyle(PillButtonStyle(prominent: false))
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
+            }
+            .listStyle(.insetGrouped)
+            .navigationBarTitle("Update to v\(release.version)", displayMode: .inline)
+            .navigationBarItems(
+                leading: Button("Cancel") { presentationMode.wrappedValue.dismiss() }
+            )
+        }
+    }
+}
+
+/// Details behind the (i) button in the Alerts section.
+struct AlertsInfoView: View {
+    @Environment(\.presentationMode) private var presentationMode
+
+    private let triggers = [
+        "The relay stops checking in (app closed, or phone off or offline)",
+        "The relay can't reach its server for 5 minutes",
+        "Validation data fails",
+        "The relay issues a new registration code"
+    ]
+
+    private let steps = [
+        "Create a free account at healthchecks.io and add a check. Set both Period and Grace Time to 5 minutes. The defaults (1 day and 1 hour) are much too slow.",
+        "Copy the check's ping URL and paste it here.",
+        "Tap Send Test. This only confirms the app can reach your check, which then shows as up on healthchecks.io. It doesn't send an email."
+    ]
+
+    var body: some View {
+        NavigationView {
+            List {
+                Section {
+                    Text("Sends one email when this relay has a problem and another when it recovers.")
+                }
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(triggers, id: \.self) { item in
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text("•")
+                                Text(item)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 4)
+                } header: {
+                    Text("Alerts are sent when")
+                } footer: {
+                    Text("Short disconnects are normal and the relay reconnects on its own, so they don't send alerts.")
+                }
+                Section {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text("\(index + 1).")
+                                Text(step)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 4)
+                } header: {
+                    Text("Setup")
+                } footer: {
+                    Text("Leave the URL blank to turn alerts off.")
+                }
+            }
+            .listStyle(.insetGrouped)
+            .navigationBarTitle("Alerts", displayMode: .inline)
+            .navigationBarItems(
+                trailing: Button("Done") { presentationMode.wrappedValue.dismiss() }
+            )
+        }
+    }
 }
 
 /// Lets the user restore a saved identity, or enter one used elsewhere.

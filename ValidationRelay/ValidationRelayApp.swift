@@ -14,6 +14,10 @@ struct ValidationRelayApp: App {
     init() {
         // Runs before any view reads the stored value.
         MacIdentityStore.setDefaultIfNeeded()
+        // Dragging the screen closes the keyboard, as in Settings.
+        UIScrollView.appearance().keyboardDismissMode = .onDrag
+        HealthMonitor.shared.start()
+        UpdateChecker.shared.start()
     }
 
     var body: some Scene {

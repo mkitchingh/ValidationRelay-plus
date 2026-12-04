@@ -232,6 +232,9 @@ class RelayConnectionManager: ObservableObject {
                 forKey: Self.fallbackRegistrationSecretKey
             )
         }
+        HealthMonitor.shared.log = { [weak self] message, isError in
+            self?.logItems.log(message, isError: isError)
+        }
     }
 
     func connectIfNeeded(_ url: URL) {
@@ -299,6 +302,7 @@ class RelayConnectionManager: ObservableObject {
     func disconnect() {
         logItems.log("Disconnecting on request")
         connectionStatusMessage = ""
+        HealthMonitor.shared.relayStopped()
         shouldReconnect = false
         currentURL = nil
         
@@ -320,6 +324,7 @@ class RelayConnectionManager: ObservableObject {
 
         logItems.log("Websocket did connect")
         connectionStatusMessage = "Connected"
+        HealthMonitor.shared.connectionUp()
         connectionTimeoutWork?.cancel()
         connectionTimeoutWork = nil
         lastPongAt = Date()
@@ -381,6 +386,7 @@ class RelayConnectionManager: ObservableObject {
         }
 
         logItems.log("Triggering reconnect")
+        HealthMonitor.shared.connectionDropped()
         connectionStatusMessage = "Reconnecting..."
         connectionTimeoutWork?.cancel()
         connectionTimeoutWork = nil
@@ -518,6 +524,10 @@ class RelayConnectionDelegate: WebSocketConnectionDelegate, ObservableObject {
                     of: #"^[A-Za-z0-9+/_-]{1,128}={0,2}$"#,
                     options: .regularExpression
                    ) != nil {
+                    HealthMonitor.shared.registered(
+                        code: code,
+                        previous: manager.savedRegistrationCode
+                    )
                     manager.registrationCode = code
                     if manager.savedRegistrationCode != code {
                         manager.logItems.log("Received new registration credentials")
@@ -539,8 +549,10 @@ class RelayConnectionDelegate: WebSocketConnectionDelegate, ObservableObject {
                 if command == "get-version-info" {
                     guard let identifiers = getIdentifiers() else {
                         manager.logItems.log("Failed to read device identifiers", isError: true)
+                        HealthMonitor.shared.identifiersFailed()
                         return
                     }
+                    HealthMonitor.shared.identifiersSucceeded()
                     let versionInfo = ["command": "response", "data": ["versions": identifiers], "id": requestID] as [String : Any]
                     manager.logItems.log("Sending device version information")
                     sendJSON(versionInfo, connection: connection)
@@ -557,6 +569,7 @@ class RelayConnectionDelegate: WebSocketConnectionDelegate, ObservableObject {
                             switch result {
                             case .success(let validationData):
                                 manager.logItems.log("Generated validation data")
+                                HealthMonitor.shared.validationSucceeded()
                                 let response = [
                                     "command": "response",
                                     "data": ["data": validationData.base64EncodedString()],
@@ -568,6 +581,7 @@ class RelayConnectionDelegate: WebSocketConnectionDelegate, ObservableObject {
                                     "Failed to generate validation data: \(error.localizedDescription)",
                                     isError: true
                                 )
+                                HealthMonitor.shared.validationFailed(error.localizedDescription)
                             }
                         }
                     }

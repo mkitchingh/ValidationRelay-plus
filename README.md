@@ -34,6 +34,11 @@ on top of v1.8 under his name.
 - **Confirmations.** Generating a new identity and resetting the registration
   code both ask first. Resetting the code also creates a new identity, because
   a new registration needs one.
+- **Alerts.** Optional email alerts through a free healthchecks.io check if
+  the relay goes offline or hits a problem. See [Alerts](#alerts).
+- **Update notice.** The app shows when a new release is out, with a link to
+  the release notes and one-tap install through TrollStore. See
+  [Updating](#updating).
 - **Reliability fixes** (Xare123, PR #17). Validation errors and timeouts
   are handled instead of crashing the app, reconnects are more dependable,
   low-level memory leaks are fixed, and the registration secret is kept in
@@ -81,6 +86,62 @@ Buttons under **Identity settings**:
   or moving to a new phone, so you don't have to register again.
 - **Generate New Identity** — makes a fresh one. You'll have to register again,
   because Apple activates each serial only once.
+
+## Alerts
+
+Validation Relay+ can email you when something goes wrong, through a free
+[healthchecks.io](https://healthchecks.io) account. It stays quiet when
+everything is working.
+
+1. Create a free account at [healthchecks.io](https://healthchecks.io) and add a
+   check. Set **Period** to 5 minutes and **Grace Time** to 5 minutes. The
+   defaults (1 day and 1 hour) are much too slow and would delay alerts by a day.
+2. Copy the check's ping URL (it looks like `https://hc-ping.com/...`).
+3. In the app, paste it into **Alerts** and tap **Send Test**. The check should
+   show as up on healthchecks.io. Send Test only confirms the connection; it
+   doesn't send an email.
+
+While the relay is connected, the app checks in every 5 minutes. You get one
+email when something goes wrong, and one when it recovers:
+
+- **Check-ins stop:** the app was closed or killed, or the phone is off or
+  offline. healthchecks.io alerts after 10 minutes without a check-in.
+- **Alert from the app, with the reason:**
+  - The relay has been disconnected from its server for 5 minutes straight.
+  - Validation data failed twice in a row.
+  - The app couldn't read the device identifiers OpenBubbles asked for.
+  - The relay issued a new registration code, so OpenBubbles needs the new one.
+
+Short disconnects are normal, especially on Beeper's relay, and the app
+reconnects on its own, so they don't alert. After an outage, the recovery
+email goes out once the relay has been connected for 2 minutes.
+
+Leave the field blank to turn alerts off. Any heartbeat service that takes a
+ping URL works for check-ins; the alerts from the app use healthchecks.io's
+`/fail` URL.
+
+## Updating
+
+Once a day the app checks GitHub for a newer release. To check right away, tap
+**Check for Updates** at the bottom of the screen. If there is a newer release,
+a row appears at the top of the screen with **Release Notes** and **Update**. Read the
+release notes first: some updates need a setting changed or a new code entered.
+
+**Update** installs through TrollStore, which needs one setting:
+
+1. Open TrollStore, go to **Settings**, and turn on **URL Scheme Enabled**.
+   It's off by default.
+2. The first time you turn it on, TrollStore rebuilds the icon cache. The screen
+   goes blank for a moment and TrollStore moves to the last spot on your Home
+   Screen. This is normal.
+
+If TrollStore opens and nothing happens, that setting is off. You can also tap
+**Download .tipa Instead** and install it as in [Install](#install).
+
+After the update, reopen Validation Relay+. The relay is offline until you do.
+
+The check is a single request to GitHub's public API. Nothing about you
+or your relay is sent.
 
 ## Related
 
