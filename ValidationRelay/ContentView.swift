@@ -254,6 +254,7 @@ struct ContentView: View {
                 }
             }
             .onChange(of: scenePhase) { newPhase in
+                HealthMonitor.shared.appActiveChanged(newPhase == .active)
                 if newPhase != .active {
                     hideKeyboard()
                 }

@@ -46,6 +46,11 @@ final class HealthMonitor: ObservableObject {
     private var connected = false
     private var isRegistered = false
     private var drops: [Date] = []
+    /// iOS pauses the app in the background, which drops the connection.
+    /// Those drops, and the reconnect after coming back, aren't instability.
+    private var appActive = true
+    private var activeSince = Date()
+    private let resumeGrace: TimeInterval = 60
     private var validationFailures = 0
     private var problems: [Incident: (reason: String, since: Date)] = [:]
     private var reported: Set<Incident> = []
@@ -106,11 +111,23 @@ final class HealthMonitor: ObservableObject {
         connected = true
     }
 
+    /// Called when the app comes to the front or leaves it.
+    func appActiveChanged(_ active: Bool) {
+        if active && !appActive {
+            activeSince = Date()
+        }
+        appActive = active
+    }
+
     /// The connection dropped and the app is reconnecting.
     func connectionDropped() {
         connected = false
         isRegistered = false
         let now = Date()
+        guard appActive, now.timeIntervalSince(activeSince) > resumeGrace else {
+            log?("Connection dropped while the app was in the background or just reopened; not counted", false)
+            return
+        }
         drops.append(now)
         drops.removeAll { now.timeIntervalSince($0) > unstableWindow }
         if drops.count > unstableDropLimit {
