@@ -24,6 +24,9 @@ final class HealthMonitor: ObservableObject {
     /// One line for the settings screen.
     @Published private(set) var status: String = ""
 
+    /// Writes to the app's Log screen. Set by the relay manager.
+    var log: ((String, Bool) -> Void)?
+
     private enum Incident: Hashable {
         case validation, identifiers, newCode, unstable
     }
@@ -157,11 +160,15 @@ final class HealthMonitor: ObservableObject {
     private func raise(_ incident: Incident, _ reason: String) {
         if problems[incident] == nil {
             problems[incident] = (reason, Date())
+            log?("Alert raised: \(reason)", true)
         }
         reportPending()
     }
 
     private func clear(_ incident: Incident) {
+        if let problem = problems[incident] {
+            log?("Alert cleared: \(problem.reason)", false)
+        }
         problems.removeValue(forKey: incident)
         reported.remove(incident)
     }
@@ -177,6 +184,7 @@ final class HealthMonitor: ObservableObject {
                 // Try again on the next tick.
                 self.reported.remove(incident)
                 self.status = "Couldn't send alert: \(error)"
+                self.log?("Couldn't send alert: \(error)", true)
             }
         }
     }
@@ -213,6 +221,7 @@ final class HealthMonitor: ObservableObject {
             guard let self else { return }
             if let error {
                 self.status = "Check-in failed: \(error)"
+                self.log?("Check-in failed: \(error)", true)
             } else {
                 self.status = "Last check-in: \(self.timeFormatter.string(from: Date()))"
             }

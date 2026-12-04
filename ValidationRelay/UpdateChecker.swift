@@ -55,13 +55,17 @@ final class UpdateChecker: ObservableObject {
     }
 
     /// Checks right away and reports the result on screen.
-    func checkNow() {
+    func checkNow(then done: (() -> Void)? = nil) {
         status = "Checking…"
-        check(manual: true)
+        check(manual: true, then: done)
     }
 
-    func check(manual: Bool = false) {
-        guard !checking else { return }
+    func check(manual: Bool = false, then done: (() -> Void)? = nil) {
+        guard !checking else {
+            if manual { status = "" }
+            done?()
+            return
+        }
         checking = true
         var request = URLRequest(url: latestURL, timeoutInterval: 20)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
@@ -74,6 +78,7 @@ final class UpdateChecker: ObservableObject {
                 // On a network error, keep what we had and try again next hour.
                 guard let release else {
                     if manual { self.status = "Couldn't reach GitHub. Try again later." }
+                    done?()
                     return
                 }
                 UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: self.lastCheckKey)
@@ -82,6 +87,7 @@ final class UpdateChecker: ObservableObject {
                 if manual {
                     self.status = newer ? "v\(release.version) is available" : "Up to date"
                 }
+                done?()
             }
         }.resume()
     }

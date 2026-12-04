@@ -22,8 +22,6 @@ struct ContentView: View {
     /// One sheet at a time, from a single .sheet modifier: iOS 14 mishandles
     /// several .sheet modifiers in the same screen.
     @State private var activeSheet: ActiveSheet? = nil
-    /// Which URL field has the keyboard, so it can show a Done button.
-    @State private var editingField: String? = nil
     @State private var copiedIdentity = false
     @AppStorage(HealthMonitor.urlKey) private var heartbeatURL = ""
     @ObservedObject private var health = HealthMonitor.shared
@@ -126,19 +124,11 @@ struct ContentView: View {
                         wantRelayConnected = false
                     }
                     if (selectedRelay == "Custom") {
-                        HStack {
-                            TextField("Custom Relay Server URL", text: $customRelayURL,
-                                      onEditingChanged: { editingField = $0 ? "relay" : nil },
-                                      onCommit: hideKeyboard)
-                                .textContentType(.URL)
-                                .keyboardType(.URL)
-                                .autocorrectionDisabled()
-                                .autocapitalization(.none)
-                            if editingField == "relay" {
-                                Button("Done", action: hideKeyboard)
-                                    .buttonStyle(BorderlessButtonStyle())
-                            }
-                        }
+                        TextField("Custom Relay Server URL", text: $customRelayURL, onCommit: hideKeyboard)
+                            .textContentType(.URL)
+                            .keyboardType(.URL)
+                            .autocorrectionDisabled()
+                            .autocapitalization(.none)
                     }
                 } header: {
                     Text("Connection settings")
@@ -180,19 +170,11 @@ struct ContentView: View {
                 }
                 
                 Section {
-                    HStack {
-                        TextField("Check URL (https://hc-ping.com/...)", text: $heartbeatURL,
-                                  onEditingChanged: { editingField = $0 ? "alerts" : nil },
-                                  onCommit: hideKeyboard)
-                            .textContentType(.URL)
-                            .keyboardType(.URL)
-                            .autocorrectionDisabled()
-                            .autocapitalization(.none)
-                        if editingField == "alerts" {
-                            Button("Done", action: hideKeyboard)
-                                .buttonStyle(BorderlessButtonStyle())
-                        }
-                    }
+                    TextField("Check URL (https://hc-ping.com/...)", text: $heartbeatURL, onCommit: hideKeyboard)
+                        .textContentType(.URL)
+                        .keyboardType(.URL)
+                        .autocorrectionDisabled()
+                        .autocapitalization(.none)
                     Button("Send Test") {
                         hideKeyboard()
                         health.sendTest()
@@ -245,7 +227,11 @@ struct ContentView: View {
                         Text("Relay+ v\(appVersion)-test")
                             .foregroundColor(.secondary)
                         Button("Check for Updates") {
-                            updates.checkNow()
+                            updates.checkNow {
+                                if updates.available != nil {
+                                    activeSheet = .update
+                                }
+                            }
                         }
                         .buttonStyle(BorderlessButtonStyle())
                         if !updates.status.isEmpty {
@@ -268,6 +254,9 @@ struct ContentView: View {
                 }
             }
             .onChange(of: scenePhase) { newPhase in
+                if newPhase != .active {
+                    hideKeyboard()
+                }
                 guard newPhase == .active,
                       wantRelayConnected,
                       let url = getCurrentRelayURL() else {
@@ -324,7 +313,6 @@ struct ContentView: View {
     /// Closes the keyboard, whichever field has it. Works on iOS 14.
     func hideKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        editingField = nil
     }
 
     var hasRegistration: Bool {

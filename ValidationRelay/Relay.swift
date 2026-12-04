@@ -232,6 +232,9 @@ class RelayConnectionManager: ObservableObject {
                 forKey: Self.fallbackRegistrationSecretKey
             )
         }
+        HealthMonitor.shared.log = { [weak self] message, isError in
+            self?.logItems.log(message, isError: isError)
+        }
     }
 
     func connectIfNeeded(_ url: URL) {
