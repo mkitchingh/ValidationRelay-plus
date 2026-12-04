@@ -224,7 +224,7 @@ struct ContentView: View {
 
                 Section {
                     VStack(spacing: 6) {
-                        Text("Relay+ v\(appVersion)-test")
+                        Text("Relay+ v\(appVersion)")
                             .foregroundColor(.secondary)
                         Button("Check for Updates") {
                             updates.checkNow {
