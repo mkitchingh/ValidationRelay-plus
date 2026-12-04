@@ -116,9 +116,9 @@ Short disconnects are normal, especially on Beeper's relay, and the app
 reconnects on its own, so they don't alert. After an outage, the recovery
 email goes out once the relay has been connected for 2 minutes.
 
-Leave the field blank to
-turn alerts off. Any heartbeat service that takes a ping URL works for
-check-ins; the immediate alerts use healthchecks.io's `/fail` URL.
+Leave the field blank to turn alerts off. Any heartbeat service that takes a
+ping URL works for check-ins; the alerts from the app use healthchecks.io's
+`/fail` URL.
 
 ## Updating
 
