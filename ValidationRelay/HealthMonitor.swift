@@ -5,12 +5,16 @@
 //  Optional alerting through a heartbeat service such as healthchecks.io.
 //
 //  While the relay is connected and registered, the app checks in with the
-//  configured URL every 5 minutes. If the check-ins stop (relay disconnected,
-//  app closed or killed, phone off or offline), the service notices the
-//  silence and sends an alert. For problems the app can see while it is still
-//  running, it calls the same URL with /fail appended and a short reason, so
-//  the alert goes out right away. Each problem is reported once; normal
-//  check-ins resume when it clears, which marks the check as up again.
+//  configured URL every 5 minutes. If the check-ins stop (app closed or
+//  killed, phone off or offline), the service notices the silence and sends
+//  an alert. For problems the app can see while it is still running, it calls
+//  the same URL with /fail appended and a short reason, so the alert goes out
+//  right away. While a problem lasts, the app repeats the failure instead of
+//  checking in; normal check-ins resume when it clears.
+//
+//  Brief disconnects are normal (Beeper's relay drops idle connections every
+//  few minutes) and the app reconnects on its own, so only a relay that has
+//  been disconnected for 5 minutes straight is reported.
 //
 //  Leaving the URL empty turns all of this off.
 //
@@ -28,13 +32,16 @@ final class HealthMonitor: ObservableObject {
     var log: ((String, Bool) -> Void)?
 
     private enum Incident: Hashable {
-        case validation, identifiers, newCode, unstable
+        case validation, identifiers, newCode, offline
     }
 
     private let checkInInterval: TimeInterval = 5 * 60
-    /// More than this many connection drops inside `unstableWindow` is reported.
-    private let unstableDropLimit = 3
-    private let unstableWindow: TimeInterval = 10 * 60
+    /// How often the app looks at its own state. Check-ins still go out every 5 minutes.
+    private let evaluateInterval: TimeInterval = 30
+    /// Disconnected this long, straight, is reported.
+    private let offlineLimit: TimeInterval = 5 * 60
+    /// Connected this long after an outage before it's reported as recovered.
+    private let recoveredAfter: TimeInterval = 2 * 60
     /// One-off events (like a new registration code) hold the check down this long.
     private let eventHold: TimeInterval = 10 * 60
     private let validationFailureLimit = 2
@@ -45,12 +52,12 @@ final class HealthMonitor: ObservableObject {
     private var timer: Timer?
     private var connected = false
     private var isRegistered = false
-    private var drops: [Date] = []
-    /// iOS pauses the app in the background, which drops the connection.
-    /// Those drops, and the reconnect after coming back, aren't instability.
+    private var disconnectedSince: Date?
+    private var connectedSince: Date?
+    private var lastSent: Date?
+    /// iOS pauses the app in the background. Time spent there isn't counted
+    /// as an outage; healthchecks.io notices the missing check-ins instead.
     private var appActive = true
-    private var activeSince = Date()
-    private let resumeGrace: TimeInterval = 60
     private var validationFailures = 0
     private var problems: [Incident: (reason: String, since: Date)] = [:]
     private var reported: Set<Incident> = []
@@ -80,7 +87,7 @@ final class HealthMonitor: ObservableObject {
 
     func start() {
         guard timer == nil else { return }
-        let timer = Timer(timeInterval: checkInInterval, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: evaluateInterval, repeats: true) { [weak self] _ in
             self?.tick()
         }
         RunLoop.main.add(timer, forMode: .common)
@@ -119,8 +126,9 @@ final class HealthMonitor: ObservableObject {
 
     /// Called when the app comes to the front or leaves it.
     func appActiveChanged(_ active: Bool) {
-        if active && !appActive {
-            activeSince = Date()
+        if active && !appActive && disconnectedSince != nil {
+            // Start counting again from now, not from before the app was paused.
+            disconnectedSince = Date()
         }
         appActive = active
     }
@@ -129,15 +137,9 @@ final class HealthMonitor: ObservableObject {
     func connectionDropped() {
         connected = false
         isRegistered = false
-        let now = Date()
-        guard appActive, now.timeIntervalSince(activeSince) > resumeGrace else {
-            log?("Connection dropped while the app was in the background or just reopened; not counted", false)
-            return
-        }
-        drops.append(now)
-        drops.removeAll { now.timeIntervalSince($0) > unstableWindow }
-        if drops.count > unstableDropLimit {
-            raise(.unstable, "Relay connection dropped or failed to reconnect \(drops.count) times in 10 minutes")
+        connectedSince = nil
+        if disconnectedSince == nil {
+            disconnectedSince = Date()
         }
     }
 
@@ -145,16 +147,22 @@ final class HealthMonitor: ObservableObject {
     func relayStopped() {
         connected = false
         isRegistered = false
+        connectedSince = nil
+        disconnectedSince = nil
+        clear(.offline)
     }
 
     /// The relay confirmed a registration code. `previous` is the code saved
     /// before this response, empty for a first registration or after a reset.
     func registered(code: String, previous: String) {
         isRegistered = true
+        connectedSince = Date()
+        disconnectedSince = nil
+        // Check in now rather than waiting for the next 5-minute slot.
+        lastSent = nil
         if !previous.isEmpty, previous != code {
             raise(.newCode, "The relay issued a new registration code. Open Validation Relay+ and enter the new code in OpenBubbles on each device.")
         }
-        // Check in now rather than waiting up to 5 minutes for the timer.
         tick()
     }
 
@@ -189,22 +197,24 @@ final class HealthMonitor: ObservableObject {
     }
 
     private func clear(_ incident: Incident) {
-        if let problem = problems[incident] {
-            log?("Alert cleared: \(problem.reason)", false)
-        }
-        problems.removeValue(forKey: incident)
+        guard let problem = problems.removeValue(forKey: incident) else { return }
+        log?("Alert cleared: \(problem.reason)", false)
         reported.remove(incident)
+        // Report the recovery right away.
+        lastSent = nil
     }
 
-    /// Sends /fail for each problem not reported yet.
+    /// The oldest problem still active, if any.
     private var activeProblem: (reason: String, since: Date)? {
         problems.values.sorted(by: { $0.since < $1.since }).first
     }
 
+    /// Sends /fail for each problem not reported yet.
     private func reportPending() {
         guard let url = baseURL else { return }
         for (incident, problem) in problems where !reported.contains(incident) {
             reported.insert(incident)
+            lastSent = Date()
             status = "Alert sent: \(problem.reason)"
             send(url: url.appendingPathComponent("fail"), reason: problem.reason) { [weak self] error in
                 guard let self, let error else { return }
@@ -218,9 +228,13 @@ final class HealthMonitor: ObservableObject {
 
     private func tick() {
         let now = Date()
-        drops.removeAll { now.timeIntervalSince($0) > unstableWindow }
-        if problems[.unstable] != nil, drops.isEmpty {
-            clear(.unstable)
+        if appActive, let since = disconnectedSince, now.timeIntervalSince(since) >= offlineLimit {
+            let minutes = Int(now.timeIntervalSince(since) / 60)
+            raise(.offline, "Relay has been disconnected for \(minutes) minutes and can't reconnect")
+        }
+        if problems[.offline] != nil, connected, isRegistered,
+           let since = connectedSince, now.timeIntervalSince(since) >= recoveredAfter {
+            clear(.offline)
         }
         if let since = problems[.newCode]?.since, now.timeIntervalSince(since) > eventHold {
             clear(.newCode)
@@ -233,12 +247,16 @@ final class HealthMonitor: ObservableObject {
         }
         reportPending()
 
+        let due = lastSent.map { now.timeIntervalSince($0) >= checkInInterval } ?? true
         if let problem = activeProblem {
             // Keep the check down until this clears. Repeating the failure
             // instead of going quiet means healthchecks.io never sends a second,
             // misleading "did not arrive on time" alert; a repeat failure on a
             // check that's already down sends no email.
-            send(url: url.appendingPathComponent("fail"), reason: problem.reason) { _ in }
+            if due {
+                lastSent = now
+                send(url: url.appendingPathComponent("fail"), reason: problem.reason) { _ in }
+            }
             if !status.hasPrefix("Couldn't") {
                 status = "Alert sent: \(problem.reason)"
             }
@@ -248,6 +266,8 @@ final class HealthMonitor: ObservableObject {
             status = "Not checking in: relay not connected"
             return
         }
+        guard due else { return }
+        lastSent = now
         send(url: url, reason: nil) { [weak self] error in
             guard let self else { return }
             if let error {

@@ -449,10 +449,10 @@ struct AlertsInfoView: View {
     @Environment(\.presentationMode) private var presentationMode
 
     private let triggers = [
-        "The relay stops checking in (disconnected, app closed, or phone off or offline)",
+        "The relay stops checking in (app closed, or phone off or offline)",
+        "The relay can't reach its server for 5 minutes",
         "Validation data fails",
-        "The relay issues a new registration code",
-        "The connection keeps dropping"
+        "The relay issues a new registration code"
     ]
 
     private let steps = [
@@ -479,6 +479,8 @@ struct AlertsInfoView: View {
                     .padding(.vertical, 4)
                 } header: {
                     Text("Alerts are sent when")
+                } footer: {
+                    Text("Short disconnects are normal and the relay reconnects on its own, so they don't send alerts.")
                 }
                 Section {
                     VStack(alignment: .leading, spacing: 10) {

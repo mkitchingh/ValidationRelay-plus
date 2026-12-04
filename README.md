@@ -104,15 +104,19 @@ everything is working.
 While the relay is connected, the app checks in every 5 minutes. You get one
 email when something goes wrong, and one when it recovers:
 
-- **Check-ins stop:** the relay is disconnected, the app was closed or killed,
-  or the phone is off or offline.
-- **Immediate alert, with the reason:**
+- **Check-ins stop:** the app was closed or killed, or the phone is off or
+  offline. healthchecks.io alerts after 10 minutes without a check-in.
+- **Alert from the app, with the reason:**
+  - The relay has been disconnected from its server for 5 minutes straight.
   - Validation data failed twice in a row.
   - The app couldn't read the device identifiers OpenBubbles asked for.
   - The relay issued a new registration code, so OpenBubbles needs the new one.
-  - The connection dropped more than 3 times in 10 minutes.
 
-Brief drops that reconnect on their own don't alert. Leave the field blank to
+Short disconnects are normal, especially on Beeper's relay, and the app
+reconnects on its own, so they don't alert. After an outage, the recovery
+email goes out once the relay has been connected for 2 minutes.
+
+Leave the field blank to
 turn alerts off. Any heartbeat service that takes a ping URL works for
 check-ins; the immediate alerts use healthchecks.io's `/fail` URL.
 
