@@ -94,6 +94,12 @@ final class HealthMonitor: ObservableObject {
             status = "Enter an https:// check URL first"
             return
         }
+        // A normal check-in would mark the check as up while a problem is
+        // still active, and the next quiet period would send a second alert.
+        if let problem = activeProblem {
+            status = "Alert active, test not sent: \(problem.reason)"
+            return
+        }
         status = "Sending test…"
         send(url: url, reason: nil) { [weak self] error in
             guard let self else { return }
@@ -191,6 +197,10 @@ final class HealthMonitor: ObservableObject {
     }
 
     /// Sends /fail for each problem not reported yet.
+    private var activeProblem: (reason: String, since: Date)? {
+        problems.values.sorted(by: { $0.since < $1.since }).first
+    }
+
     private func reportPending() {
         guard let url = baseURL else { return }
         for (incident, problem) in problems where !reported.contains(incident) {
@@ -223,8 +233,12 @@ final class HealthMonitor: ObservableObject {
         }
         reportPending()
 
-        if let problem = problems.values.sorted(by: { $0.since < $1.since }).first {
-            // Hold off on check-ins so the check stays down until this clears.
+        if let problem = activeProblem {
+            // Keep the check down until this clears. Repeating the failure
+            // instead of going quiet means healthchecks.io never sends a second,
+            // misleading "did not arrive on time" alert; a repeat failure on a
+            // check that's already down sends no email.
+            send(url: url.appendingPathComponent("fail"), reason: problem.reason) { _ in }
             if !status.hasPrefix("Couldn't") {
                 status = "Alert sent: \(problem.reason)"
             }
