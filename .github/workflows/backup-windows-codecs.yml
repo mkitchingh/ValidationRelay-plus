@@ -1,0 +1,112 @@
+name: Back up Windows FaceTime libraries
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/backup-windows-codecs.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backup-windows-codecs
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download and verify upstream files
+        shell: python
+        run: |
+          import datetime
+          import hashlib
+          import json
+          import pathlib
+          import struct
+          import urllib.request
+
+          target = pathlib.Path("docs/downloads/windows-codecs")
+          target.mkdir(parents=True, exist_ok=True)
+          upstream = "https://raw.githubusercontent.com/damonto/ims-go/b0b6eef15caefe83885c33629b076dad569246e4/"
+          sources = {
+              "evs.wasm": upstream + "ims/voice/codec/evs/evs.wasm",
+              "libfdk-aac-2.dll": "https://danielnoethen.de/butt/release/1.46.0/AAC/libfdk-aac-2.dll",
+          }
+          manifest_path = target / "manifest.json"
+          prior = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
+          if prior:
+              for item in prior["files"]:
+                  content = (target / item["name"]).read_bytes()
+                  assert hashlib.sha256(content).hexdigest() == item["sha256"], item["name"]
+              print("Existing backup verified; preserving the original files.")
+          else:
+              records = []
+              for name, url in sources.items():
+                  request = urllib.request.Request(url, headers={"User-Agent": "ValidationRelay-plus-codec-backup"})
+                  with urllib.request.urlopen(request, timeout=60) as response:
+                      content = response.read()
+                  if name == "evs.wasm":
+                      assert content[:8] == b"\x00asm\x01\x00\x00\x00", "Invalid WASM file"
+                      assert len(content) == 2044249, "Unexpected EVS size"
+                      blob = b"blob " + str(len(content)).encode() + b"\0" + content
+                      assert hashlib.sha1(blob).hexdigest() == "13874fcabeb64fd64d407c26311f40e416ca182a", "EVS does not match the preserved GitHub blob"
+                  else:
+                      assert content[:2] == b"MZ", "Invalid Windows DLL"
+                      assert 100000 < len(content) < 10000000, "Unexpected DLL size"
+                      pe_offset = struct.unpack_from("<I", content, 0x3c)[0]
+                      assert content[pe_offset:pe_offset + 4] == b"PE\0\0", "Invalid PE header"
+                      machine = struct.unpack_from("<H", content, pe_offset + 4)[0]
+                      assert machine in (0x14c, 0x8664, 0xaa64), "Unknown DLL architecture"
+                      for symbol in (b"aacDecoder_Open", b"aacEncOpen"):
+                          assert symbol in content, "Missing FDK AAC export: " + symbol.decode()
+                  (target / name).write_bytes(content)
+                  records.append({
+                      "name": name,
+                      "source": url,
+                      "bytes": len(content),
+                      "sha256": hashlib.sha256(content).hexdigest(),
+                  })
+              for name, url in {
+                  "EVS-upstream-README.md": upstream + "ims/voice/codec/evs/README.md",
+                  "EVS-upstream-LICENSE.txt": upstream + "LICENSE",
+              }.items():
+                  with urllib.request.urlopen(url, timeout=60) as response:
+                      (target / name).write_bytes(response.read())
+              manifest_path.write_text(json.dumps({
+                  "archived_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                  "files": records,
+              }, indent=2) + "\n")
+              (target / "README.md").write_text(
+                  "# Windows FaceTime library backups\n\n"
+                  "Backup copies of the downloads linked in the [Windows fixes guide](../../windows.html). "
+                  "The guide continues to use the original upstream download links.\n\n"
+                  "See manifest.json for the exact source URLs, archive date, sizes, and SHA-256 checksums. "
+                  "The EVS file is also checked against the original Git blob before it is stored.\n\n"
+                  "These third-party files retain their original copyright and license terms; "
+                  "they are not relicensed under this repository's license. The upstream EVS readme and "
+                  "repository license are preserved alongside the binary. The readme includes the "
+                  "reference-code and patent-licensing notice.\n\n"
+                  "AAC source and notices: https://github.com/mstorsjo/fdk-aac\n"
+                  "AAC binary distributor: https://danielnoethen.de/butt/release/1.46.0/AAC/\n"
+              )
+              print(json.dumps(records, indent=2))
+      - name: Commit backup files
+        env:
+          GIT_AUTHOR_NAME: Matthew Kitchin
+          GIT_AUTHOR_EMAIL: 25916510+mkitchingh@users.noreply.github.com
+          GIT_COMMITTER_NAME: Matthew Kitchin
+          GIT_COMMITTER_EMAIL: 25916510+mkitchingh@users.noreply.github.com
+        run: |
+          git add docs/downloads/windows-codecs
+          if git diff --cached --quiet; then
+            echo "Backup files are already committed."
+            exit 0
+          fi
+          git commit -m "docs: archive Windows FaceTime library downloads"
+          git push origin HEAD:main
