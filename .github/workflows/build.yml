@@ -2,9 +2,9 @@ name: Build
 
 on:
   push:
-    paths-ignore: ['**.md', 'docs/**']
+    paths-ignore: ['**.md', 'docs/**', '.github/workflows/backup-windows-codecs.yml', '.github/workflows/check-website-tracking.yml']
   pull_request:
-    paths-ignore: ['**.md', 'docs/**']
+    paths-ignore: ['**.md', 'docs/**', '.github/workflows/backup-windows-codecs.yml', '.github/workflows/check-website-tracking.yml']
   workflow_dispatch:
 
 # A newer push cancels an older run still building on the same branch, so
