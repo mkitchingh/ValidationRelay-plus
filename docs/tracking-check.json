@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-10T17:30:47.829750+00:00",
+  "checked_at": "2026-12-10T17:31:58.468326+00:00",
   "checks": [
     {
       "name": "live_page",
@@ -18,12 +18,54 @@
     {
       "name": "tracking_endpoint_bot_test",
       "status": 200,
-      "url": "https://mkitchin.goatcounter.com/count?p=%2FValidationRelay-plus%2Fwindows.html&t=Tracking+diagnostic&b=153&s=1280&rnd=1796923848.142753",
+      "url": "https://mkitchin.goatcounter.com/count?p=%2FValidationRelay-plus%2Fwindows.html&t=Tracking+diagnostic&b=153&s=1280&rnd=1796923918.817713",
       "bytes": 43,
       "preview": "GIF89a\u0001\u0000\u0001\u0000\ufffd\u0001\u0000\u0000\u0000\u0000\ufffd\ufffd\ufffd!\ufffd\u0004\u0001\n\u0000\u0001\u0000,\u0000\u0000\u0000\u0000\u0001\u0000\u0001\u0000\u0000\u0002\u0002L\u0001\u0000;"
     }
   ],
   "tracking_tags": [
     "<script data-goatcounter=\"https://mkitchin.goatcounter.com/count\"\n        async src=\"//gc.zgo.at/count.js\">"
-  ]
+  ],
+  "browser": {
+    "requests": [
+      {
+        "url": "https://gc.zgo.at/count.js",
+        "method": "GET"
+      },
+      {
+        "url": "https://mkitchin.goatcounter.com/count?p=%2FValidationRelay-plus%2Fwindows.html&t=OpenBubbles%20Windows%20App%20Bug%20Fixes&s=1280&b=153&rnd=u9cfz",
+        "method": "POST"
+      }
+    ],
+    "responses": [
+      {
+        "url": "https://gc.zgo.at/count.js",
+        "status": 200,
+        "diagnostic": null
+      },
+      {
+        "url": "https://mkitchin.goatcounter.com/count?p=%2FValidationRelay-plus%2Fwindows.html&t=OpenBubbles%20Windows%20App%20Bug%20Fixes&s=1280&b=153&rnd=u9cfz",
+        "status": 200,
+        "diagnostic": null
+      }
+    ],
+    "failures": [],
+    "console": [],
+    "errors": [],
+    "state": {
+      "title": "OpenBubbles Windows App Bug Fixes",
+      "trackerLoaded": true,
+      "filter": false,
+      "trackingData": {
+        "p": "/ValidationRelay-plus/windows.html",
+        "r": "",
+        "t": "OpenBubbles Windows App Bug Fixes",
+        "e": false,
+        "s": 1280,
+        "b": 153,
+        "q": ""
+      },
+      "visibility": "visible"
+    }
+  }
 }
