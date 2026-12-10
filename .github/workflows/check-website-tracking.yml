@@ -1,0 +1,68 @@
+name: Check website tracking
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-website-tracking.yml']
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Check live page and GoatCounter responses
+        shell: python
+        run: |
+          import datetime
+          import html
+          import json
+          import pathlib
+          import re
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          report = {"checked_at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "checks": []}
+          def request(label, url, data=None):
+              req = urllib.request.Request(url, data=data, headers={"User-Agent": "ValidationRelay-plus tracking diagnostic"})
+              try:
+                  with urllib.request.urlopen(req, timeout=45) as response:
+                      body = response.read()
+                      report["checks"].append({"name": label, "status": response.status, "url": response.url, "bytes": len(body), "preview": body[:400].decode("utf-8", errors="replace")})
+                      return body.decode("utf-8", errors="replace")
+              except urllib.error.HTTPError as error:
+                  report["checks"].append({"name": label, "status": error.code, "url": url, "error": error.read(1200).decode("utf-8", errors="replace")})
+              except Exception as error:
+                  report["checks"].append({"name": label, "url": url, "error": str(error)})
+              return ""
+
+          page_url = "https://mkitchingh.github.io/ValidationRelay-plus/windows.html"
+          page = request("live_page", page_url)
+          scripts = re.findall(r"<script\b[^>]*>", page, re.I)
+          report["tracking_tags"] = [tag for tag in scripts if "goatcounter" in tag.lower() or "count.js" in tag.lower()]
+          for tag in report["tracking_tags"]:
+              src = re.search(r'\bsrc=["\']([^"\']+)', tag)
+              if src:
+                  request("tracking_script", urllib.parse.urljoin(page_url, html.unescape(src.group(1))))
+          # The bot flag excludes this diagnostic from visitor statistics.
+          params = urllib.parse.urlencode({
+              "p": "/ValidationRelay-plus/windows.html", "t": "Tracking diagnostic",
+              "b": "153", "s": "1280", "rnd": str(datetime.datetime.now().timestamp())
+          })
+          request("tracking_endpoint_bot_test", "https://mkitchin.goatcounter.com/count?" + params, data=b"")
+          output = pathlib.Path("docs/tracking-check.json")
+          output.write_text(json.dumps(report, indent=2) + "\n")
+          print(json.dumps(report, indent=2))
+      - name: Save diagnostic results
+        env:
+          GIT_AUTHOR_NAME: Matthew Kitchin
+          GIT_AUTHOR_EMAIL: 25916510+mkitchingh@users.noreply.github.com
+          GIT_COMMITTER_NAME: Matthew Kitchin
+          GIT_COMMITTER_EMAIL: 25916510+mkitchingh@users.noreply.github.com
+        run: |
+          git add docs/tracking-check.json
+          git commit -m "docs: record live tracking diagnostics"
+          git push origin HEAD:main
