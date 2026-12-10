@@ -1,0 +1,17 @@
+{
+  "archived_at": "2026-12-10T17:14:08.645198+00:00",
+  "files": [
+    {
+      "name": "evs.wasm",
+      "source": "https://raw.githubusercontent.com/damonto/ims-go/b0b6eef15caefe83885c33629b076dad569246e4/ims/voice/codec/evs/evs.wasm",
+      "bytes": 2044249,
+      "sha256": "216ade99275b917052c234dc27973519ada930e10f08381ce285d4d8a3dd51b8"
+    },
+    {
+      "name": "libfdk-aac-2.dll",
+      "source": "https://danielnoethen.de/butt/release/1.46.0/AAC/libfdk-aac-2.dll",
+      "bytes": 1291917,
+      "sha256": "a9b7aec5d3d95d29c7b03b41253dd173dee7242243d057e60b32da7a37db2ec2"
+    }
+  ]
+}
