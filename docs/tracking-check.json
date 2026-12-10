@@ -1,0 +1,29 @@
+{
+  "checked_at": "2026-12-10T17:30:47.829750+00:00",
+  "checks": [
+    {
+      "name": "live_page",
+      "status": 200,
+      "url": "https://mkitchingh.github.io/ValidationRelay-plus/windows.html",
+      "bytes": 35042,
+      "preview": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<meta name=\"description\" content=\"Community fixes for contact sync and missing FaceTime audio libraries in the OpenBubbles Windows app.\">\n<meta name=\"color-scheme\" content=\"light dark\">\n<title>OpenBubbles Windows App Bug Fixes</title>\n<link rel=\"st"
+    },
+    {
+      "name": "tracking_script",
+      "status": 200,
+      "url": "https://gc.zgo.at/count.js",
+      "bytes": 9213,
+      "preview": "// GoatCounter: https://www.goatcounter.com\n// This file is released under the ISC license: https://opensource.org/licenses/ISC\n;(function() {\n\t'use strict';\n\n\twindow.goatcounter = window.goatcounter || {}\n\n\t// Load settings from data-goatcounter-settings.\n\tvar s = document.querySelector('script[data-goatcounter]')\n\tif (s && s.dataset.goatcounterSettings) {\n\t\ttry         { var set = JSON.parse(s.d"
+    },
+    {
+      "name": "tracking_endpoint_bot_test",
+      "status": 200,
+      "url": "https://mkitchin.goatcounter.com/count?p=%2FValidationRelay-plus%2Fwindows.html&t=Tracking+diagnostic&b=153&s=1280&rnd=1796923848.142753",
+      "bytes": 43,
+      "preview": "GIF89a\u0001\u0000\u0001\u0000\ufffd\u0001\u0000\u0000\u0000\u0000\ufffd\ufffd\ufffd!\ufffd\u0004\u0001\n\u0000\u0001\u0000,\u0000\u0000\u0000\u0000\u0001\u0000\u0001\u0000\u0000\u0002\u0002L\u0001\u0000;"
+    }
+  ],
+  "tracking_tags": [
+    "<script data-goatcounter=\"https://mkitchin.goatcounter.com/count\"\n        async src=\"//gc.zgo.at/count.js\">"
+  ]
+}
