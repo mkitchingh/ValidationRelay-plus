@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Community fixes for contact sync and missing FaceTime audio libraries in the OpenBubbles Windows app.">
+<meta name="color-scheme" content="light dark">
+<title>OpenBubbles Windows App Bug Fixes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  /* Layout: one reading column. Strong section labels, numbered steps on an
+     absolute-positioned rail, semantic color (go / caution / stop) kept
+     separate from the single blue accent. */
+  :root{
+    --bg:#f5f6f8;
+    --surface:#ffffff;
+    --surface-2:#eef1f5;
+    --fg:#171c24;
+    --fg-2:#596273;
+    --border:#dfe4ec;
+    --accent:#0b72f0;
+    --accent-fg:#0a56b8;
+    --accent-weak:#e8f1fe;
+    --go:#17874f;
+    --go-weak:#e4f4ec;
+    --caution:#9a6410;
+    --caution-weak:#fbf0dd;
+    --stop:#b63434;
+    --stop-weak:#fbe9e9;
+    --display:"Archivo",ui-sans-serif,system-ui,"Segoe UI",sans-serif;
+    --body:"Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --bg:#0e131c;
+    --surface:#161d29;
+    --surface-2:#1d2634;
+    --fg:#e8ecf3;
+    --fg-2:#9aa5b8;
+    --border:#283343;
+    --accent:#4e9bff;
+    --accent-fg:#8dc0ff;
+    --accent-weak:rgba(78,155,255,.12);
+    --go:#45c488;
+    --go-weak:rgba(69,196,136,.13);
+    --caution:#e2a94f;
+    --caution-weak:rgba(226,169,79,.13);
+    --stop:#f06b6b;
+    --stop-weak:rgba(240,107,107,.13);
+    color-scheme:dark;
+  }}
+  :root[data-theme="dark"]{
+    --bg:#0e131c;
+    --surface:#161d29;
+    --surface-2:#1d2634;
+    --fg:#e8ecf3;
+    --fg-2:#9aa5b8;
+    --border:#283343;
+    --accent:#4e9bff;
+    --accent-fg:#8dc0ff;
+    --accent-weak:rgba(78,155,255,.12);
+    --go:#45c488;
+    --go-weak:rgba(69,196,136,.13);
+    --caution:#e2a94f;
+    --caution-weak:rgba(226,169,79,.13);
+    --stop:#f06b6b;
+    --stop-weak:rgba(240,107,107,.13);
+    color-scheme:dark;
+  }
+
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  img{max-width:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--fg);
+    font-family:var(--body);font-size:16.5px;line-height:1.62;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    max-width:46rem;margin:0 auto;
+    padding-left:max(16px,env(safe-area-inset-left,0px));
+    padding-right:max(16px,env(safe-area-inset-right,0px));
+  }
+  h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+  h1{font-size:clamp(2rem,6vw,2.6rem);line-height:1.06;font-weight:700;letter-spacing:-.02em}
+  h2{font-size:clamp(1.5rem,4.2vw,1.78rem);line-height:1.14;font-weight:700;letter-spacing:-.015em}
+  h3{font-size:1.08rem;font-weight:600;letter-spacing:-.005em}
+  p{margin:0}
+  a{color:var(--accent-fg);font-weight:500;text-decoration:none;
+    border-bottom:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+  a:hover{border-bottom-color:var(--accent)}
+  a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+  strong{font-weight:600}
+  code{font-family:var(--mono);font-size:.84em;background:var(--surface-2);
+    padding:.14em .38em;border-radius:4px;word-break:break-word}
+  .muted{color:var(--fg-2)}
+  .sm{font-size:.93rem}
+
+  /* header */
+  header{background:var(--surface);border-bottom:1px solid var(--border)}
+  header .wrap{padding-block:2.6rem 2.2rem;display:flex;flex-direction:column;gap:1.15rem}
+  .chips{display:flex;flex-wrap:wrap;gap:.45rem;font-family:var(--mono);
+    font-size:.68rem;letter-spacing:.07em;text-transform:uppercase}
+  .chip{border:1px solid var(--border);border-radius:999px;padding:.26rem .62rem;
+    line-height:1;color:var(--fg-2);display:inline-flex;align-items:center}
+  .chip.cur{color:var(--go);border-color:color-mix(in srgb,var(--go) 45%,transparent);
+    background:var(--go-weak)}
+  .lede{font-size:1.12rem;color:var(--fg-2);max-width:62ch}
+
+  /* sections */
+  main .wrap{padding-block:0 .5rem}
+  section{padding-block:2.4rem;border-top:1px solid var(--border);
+    display:flex;flex-direction:column;gap:.9rem}
+  section:first-of-type{border-top:none}
+  .eyebrow{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;
+    font-family:var(--mono);font-size:.88rem;font-weight:600;letter-spacing:.07em;
+    text-transform:uppercase;color:var(--fg);margin-bottom:-.2rem}
+  .eyebrow .n{font-weight:700;color:var(--surface);background:var(--accent);
+    font-size:.84rem;border-radius:6px;padding:.22rem .5rem;line-height:1.1;
+    letter-spacing:.04em}
+  .head{display:flex;flex-direction:column;align-items:flex-start;gap:.45rem}
+  ul{margin:0;padding-left:1.25rem;display:flex;flex-direction:column;gap:.4rem}
+  li{margin:0}
+
+  /* numbered steps — rail is absolute so inline markup inside a step
+     stays in normal flow and never collides */
+  ol.steps{list-style:none;margin:.2rem 0 0;padding:0;counter-reset:s;
+    display:flex;flex-direction:column;gap:1rem}
+  ol.steps>li{counter-increment:s;position:relative;padding-left:2.8rem;min-width:0}
+  ol.steps>li::before{content:counter(s);position:absolute;left:0;top:.1rem;
+    font-family:var(--mono);font-size:.78rem;font-weight:600;
+    color:var(--accent);background:var(--accent-weak);border-radius:6px;
+    width:1.9rem;height:1.55rem;display:flex;align-items:center;justify-content:center}
+  ol.steps ul{margin-top:.45rem}
+  ol.steps p{margin-top:.45rem}
+  ol.steps .ex{margin-top:.5rem}
+
+  /* callouts */
+  .call{border:1px solid var(--border);border-radius:12px;padding:1rem 1.15rem;
+    background:var(--surface);display:flex;flex-direction:column;gap:.45rem}
+  .call .t{font-family:var(--display);font-weight:700;font-size:1.02rem}
+  .call.note{background:var(--accent-weak);border-color:color-mix(in srgb,var(--accent) 28%,transparent)}
+  .call.note .t{color:var(--accent-fg)}
+  .call.go{background:var(--go-weak);border-color:color-mix(in srgb,var(--go) 32%,transparent)}
+  .call.go .t{color:var(--go)}
+  .call.caution{background:var(--caution-weak);border-color:color-mix(in srgb,var(--caution) 34%,transparent)}
+  .call.caution .t{color:var(--caution)}
+  .call.stop{background:var(--stop-weak);border-color:color-mix(in srgb,var(--stop) 32%,transparent)}
+  .call.stop .t{color:var(--stop)}
+
+  .status{display:inline-flex;align-items:center;gap:.4rem;
+    font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;
+    border-radius:999px;padding:.28rem .62rem;line-height:1;font-weight:600;
+    background:var(--caution-weak);color:var(--caution)}
+  .dot{width:.42rem;height:.42rem;border-radius:50%;background:currentColor;flex:none}
+
+  /* error table */
+  .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;
+    background:var(--surface)}
+  table{border-collapse:collapse;width:100%;font-size:.94rem}
+  th,td{text-align:left;padding:.64rem .85rem;border-bottom:1px solid var(--border);
+    vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  th{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--fg-2);font-weight:600;background:var(--surface-2)}
+  td.code{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;
+    font-weight:600}
+
+  /* example box */
+  .ex{font-family:var(--mono);font-size:.86rem;background:var(--surface-2);
+    border:1px solid var(--border);border-radius:9px;padding:.7rem .85rem;
+    overflow-x:auto;white-space:nowrap;line-height:1.7}
+
+  pre.ex{white-space:pre-wrap;overflow-wrap:anywhere;margin:0.6rem 0}
+  pre.ex code{background:none;padding:0;font-size:inherit}
+  summary{cursor:pointer}
+  section{scroll-margin-top:1rem}
+
+  footer{background:var(--surface);border-top:1px solid var(--border)}
+  footer .wrap{padding-block:1.9rem 2.6rem;display:flex;flex-direction:column;gap:.9rem}
+  .links{display:flex;flex-wrap:wrap;gap:.45rem 1.1rem;font-size:.93rem}
+
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="chips">
+      <span class="chip">Community guide</span>
+      <span class="chip cur">Updated December 10, 2026</span>
+      <span class="chip">Unofficial &middot; not affiliated with OpenBubbles</span>
+    </div>
+    <h1>OpenBubbles Windows App Bug Fixes</h1>
+    <p class="lede">Fix contact sync and add the two missing FaceTime audio libraries in the Windows app from the Microsoft Store.</p>
+    <nav class="links" aria-label="On this page">
+      <a href="#contacts">Contact sync</a>
+      <a href="#evs">FaceTime: EVS</a>
+      <a href="#aac">FaceTime: AAC</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <section id="contacts">
+      <div class="eyebrow"><span class="n">01</span><span>Contact sync</span></div>
+      <div class="head"><h2>Get contact names syncing again</h2></div>
+      <p>Use this workaround when clicking <strong>Sync Contacts &rarr; Google &rarr; Sign In with Google</strong> immediately shows <strong>&ldquo;Unknown error&rdquo;</strong>, before a browser opens.</p>
+      <p>On the PC where this was confirmed, the logs showed Java failing to create an internal loopback connection while initializing Google sign-in. Changing the user&rsquo;s temporary-file folder to <code>C:\Temp\TMP</code> fixed it.</p>
+<figure style="margin:0"><img style="display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:12px" src="data:image/webp;base64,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" width="1568" height="401" alt="OpenBubbles Sync Contacts with Google selected. Clicking Sign In with Google immediately displays an Error dialog saying Unknown error."><figcaption class="sm muted" style="margin-top:.5rem">The error appears immediately after clicking Sign In with Google, before a browser opens.</figcaption></figure>
+      <h3>Change the temporary-file folder</h3>
+      <ol class="steps">
+        <li>Open <strong>Command Prompt</strong> from Start. Use Command Prompt for the commands below, rather than PowerShell.</li>
+        <li>Check your current settings:
+          <pre class="ex"><code>echo %TEMP%
+echo %TMP%</code></pre>
+          <p>Save both original values somewhere safe so you can undo the change. The affected PC used an 8.3-style short path such as <code>C:\Users\MATTHE~1\AppData\Local\Temp</code>.</p>
+        </li>
+        <li>Create a dedicated folder and point your user TEMP and TMP settings at it:
+          <pre class="ex"><code>if not exist "C:\Temp\TMP" mkdir "C:\Temp\TMP"
+setx TEMP "C:\Temp\TMP"
+setx TMP "C:\Temp\TMP"</code></pre>
+          <p>Both <code>setx</code> commands should report <strong>SUCCESS: Specified value was saved.</strong> If creating the folder fails, stop and resolve that before changing the settings.</p>
+        </li>
+        <li><strong>Fully quit OpenBubbles.</strong> Closing its window can leave it running in the background. Quit from its system-tray icon, or end the app in Task Manager.</li>
+        <li>Reopen OpenBubbles and try <strong>Sign In with Google</strong> again. If the browser still does not open, save your work, sign out of Windows and back in (or restart), then retry. This ensures the app receives the new settings.</li>
+      </ol>
+      <div class="call note">
+        <p class="t">This changes TEMP and TMP for your Windows user account</p>
+        <p class="sm">Other newly started apps will use this folder too. Keep it available. The change does not move or delete files in your old temp folder. <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/setx">Microsoft&rsquo;s setx documentation</a> explains why the existing Command Prompt still shows the old values; open a new one to check the saved settings.</p>
+      </div>
+      <h3>Undo the change</h3>
+      <p>Search Start for <strong>Edit environment variables for your account</strong>. Under <strong>User variables</strong>, restore <strong>TEMP</strong> and <strong>TMP</strong> to the original values you saved, then sign out and back in. Restore each value separately if they were different.</p>
+      <details class="call">
+        <summary><strong>What the logs showed</strong></summary>
+        <p class="sm">The failure occurred while <code>GoogleAuth.kt:71</code> initialized a <code>java.net.http.HttpClient</code>:</p>
+        <pre class="ex"><code>Selector.open &rarr; PipeImpl &rarr; UnixDomainSockets.connect
+Invalid argument: connect
+Unable to establish loopback connection
+ExceptionInInitializerError</code></pre>
+        <p class="sm">After that initialization failure, Google sign-in stayed broken until the app was fully restarted. The temp-folder change is a confirmed workaround for that case; it does not prove that every short-name path causes the problem, or that every Google sign-in error has the same cause.</p>
+      </details>
+      <p class="sm muted">If Google opens in the browser and displays an error, or this workaround does not help, capture the actual error and the log lines around the sign-in attempt. This guide addresses the immediate failure described above.</p>
+    </section>
+
+    <section id="evs">
+      <div class="eyebrow"><span class="n">02</span><span>FaceTime &middot; EVS library</span></div>
+      <div class="head"><h2>Add the missing evs.wasm file</h2></div>
+      <p>If FaceTime settings show <strong>EVS Library &mdash; Not added</strong>, OpenBubbles needs a compiled <code>evs.wasm</code> file.</p>
+      <ol class="steps">
+        <li><a href="https://raw.githubusercontent.com/damonto/ims-go/b0b6eef15caefe83885c33629b076dad569246e4/ims/voice/codec/evs/evs.wasm">Download evs.wasm</a> from the preserved upstream revision. Save it as <code>evs.wasm</code>.</li>
+        <li>Open <strong>OpenBubbles &rarr; Settings &rarr; FaceTime</strong> and select <strong>EVS Library</strong>.</li>
+        <li>Click <strong>Choose evs.wasm</strong> and select the downloaded file.</li>
+        <li>Click <strong>Recheck</strong>, then <strong>OK</strong>. Back in settings, click <strong>Check Again</strong> and confirm that EVS is no longer listed as missing.</li>
+      </ol>
+      <div class="call note">
+        <p class="t">Why use an older revision?</p>
+        <p class="sm">The <a href="https://github.com/damonto/ims-go">ims-go repository</a> removed its bundled EVS codec on December 2, 2026. The download above points to the revision immediately before that removal, where the compiled file is still available. You do not need to compile it yourself.</p>
+        <p class="sm"><a href="https://github.com/damonto/ims-go/tree/b0b6eef15caefe83885c33629b076dad569246e4/ims/voice/codec/evs">Browse the preserved EVS folder</a> &middot; <a href="https://github.com/damonto/ims-go/commit/1d697dbb680225d08d9a3a9a43a9be53cbdd6223">Read the removal commit</a></p>
+      </div>
+      <p class="sm muted">The preserved binary is 2,044,249 bytes (about 1.95 MiB). If your browser opens the file instead of downloading it, use its save option or right-click the download link and choose <strong>Save link as</strong>. Make sure the filename does not end in <code>.html</code> or <code>.txt</code>.</p>
+    </section>
+
+    <section id="aac">
+      <div class="eyebrow"><span class="n">03</span><span>FaceTime &middot; AAC library</span></div>
+      <div class="head"><h2>Add libfdk-aac-2.dll</h2></div>
+      <p>If FaceTime settings show <strong>AAC Library (libfdk-aac) &mdash; Not found on this computer</strong>, choose a Windows copy of the library.</p>
+      <ol class="steps">
+        <li><a href="https://danielnoethen.de/butt/release/1.46.0/AAC/libfdk-aac-2.dll">Download libfdk-aac-2.dll</a>. This is the Windows AAC library distributed on the <a href="https://danielnoethen.de/butt/release/1.46.0/AAC/">BUTT audio application's developer site</a>.</li>
+        <li>Keep the DLL in a permanent folder you can find again, such as <code>Documents&#92;OpenBubbles&#92;Codecs</code>.</li>
+        <li>In <strong>OpenBubbles &rarr; Settings &rarr; FaceTime</strong>, select <strong>AAC Library (libfdk-aac)</strong> and use its option to choose the library file.</li>
+        <li>Select <code>libfdk-aac-2.dll</code>, then recheck the libraries. If the missing-library message remains, fully close and reopen OpenBubbles and click <strong>Check Again</strong>.</li>
+      </ol>
+      <p class="sm muted">You only need the DLL from that site. There is no need to install BUTT, copy anything into Windows system folders, or register the DLL with <code>regsvr32</code>.</p>
+    </section>
+
+    <section id="check">
+      <div class="eyebrow"><span>After adding both files</span></div>
+      <div class="head"><h2>Check FaceTime</h2></div>
+      <p>Return to <strong>Settings &rarr; FaceTime</strong> and click <strong>Check Again</strong>. Both missing-library messages should clear before you test a call.</p>
+      <p>If a library is still missing, check the selected filename and keep the exact error message. If both libraries are recognized but a call still fails, that is a separate issue from these dependency checks.</p>
+    </section>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <nav class="links" aria-label="Related guides">
+      <a href="./pnr.html">Phone Number Registration</a>
+      <a href="https://github.com/mkitchingh/ValidationRelay-plus">Validation Relay+ on GitHub</a>
+    </nav>
+    <p class="sm muted">An unofficial community guide. Not affiliated with or endorsed by OpenBubbles or Apple. Third-party downloads retain their original terms. All names and trademarks belong to their respective owners.</p>
+  </div>
+</footer>
+<script data-goatcounter="https://mkitchin.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
+
