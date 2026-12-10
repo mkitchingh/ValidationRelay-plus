@@ -56,6 +56,40 @@ jobs:
           output = pathlib.Path("docs/tracking-check.json")
           output.write_text(json.dumps(report, indent=2) + "\n")
           print(json.dumps(report, indent=2))
+      - name: Install browser test tools
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Check tracking in Chromium
+        shell: python
+        run: |
+          import json
+          import pathlib
+          from playwright.sync_api import sync_playwright
+          output = pathlib.Path("docs/tracking-check.json")
+          report = json.loads(output.read_text())
+          results = {"requests": [], "responses": [], "failures": [], "console": [], "errors": []}
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.launch()
+              page = browser.new_page(viewport={"width": 1280, "height": 900})
+              page.on("request", lambda req: results["requests"].append({"url": req.url, "method": req.method}) if "goatcounter.com/count" in req.url or "count.js" in req.url else None)
+              page.on("response", lambda resp: results["responses"].append({"url": resp.url, "status": resp.status, "diagnostic": resp.headers.get("x-goatcounter")}) if "goatcounter.com/count" in resp.url or "count.js" in resp.url else None)
+              page.on("requestfailed", lambda req: results["failures"].append({"url": req.url, "error": req.failure}))
+              page.on("console", lambda msg: results["console"].append({"type": msg.type, "text": msg.text}) if msg.type in ("error", "warning") else None)
+              page.on("pageerror", lambda error: results["errors"].append(str(error)))
+              page.goto("https://mkitchingh.github.io/ValidationRelay-plus/windows.html", wait_until="networkidle")
+              page.wait_for_timeout(3000)
+              results["state"] = page.evaluate("""() => ({
+                  title: document.title,
+                  trackerLoaded: typeof window.goatcounter?.count === 'function',
+                  filter: window.goatcounter?.filter?.(),
+                  trackingData: window.goatcounter?.get_data?.(),
+                  visibility: document.visibilityState
+              })""")
+              browser.close()
+          report["browser"] = results
+          output.write_text(json.dumps(report, indent=2) + "\n")
+          print(json.dumps(results, indent=2))
       - name: Save diagnostic results
         env:
           GIT_AUTHOR_NAME: Matthew Kitchin
