@@ -190,15 +190,14 @@
   <div class="wrap">
     <div class="chips">
       <span class="chip">Community guide</span>
-      <span class="chip cur">Updated December 10, 2026</span>
+      <span class="chip cur">Updated December 11, 2026</span>
       <span class="chip">Unofficial &middot; not affiliated with OpenBubbles</span>
     </div>
     <h1>OpenBubbles Windows App Bug Fixes</h1>
     <p class="lede">Fix contact sync and add the two missing FaceTime audio libraries in the Windows app from the Microsoft Store.</p>
     <nav class="links" aria-label="On this page">
       <a href="#contacts">Contact sync</a>
-      <a href="#evs">FaceTime: EVS</a>
-      <a href="#aac">FaceTime: AAC</a>
+      <a href="#facetime">FaceTime libraries</a>
     </nav>
   </div>
 </header>
@@ -245,9 +244,11 @@ ExceptionInInitializerError</code></pre>
       <p class="sm muted">If Google opens in the browser and displays an error, or this workaround does not help, capture the actual error and the log lines around the sign-in attempt. This guide addresses the immediate failure described above.</p>
     </section>
 
-    <section id="evs">
-      <div class="eyebrow"><span class="n">02</span><span>FaceTime &middot; EVS library</span></div>
-      <div class="head"><h2>Add the missing evs.wasm file</h2></div>
+    <section id="facetime">
+      <div class="eyebrow"><span class="n">02</span><span>FaceTime</span></div>
+      <div class="head"><h2>Add the missing FaceTime libraries</h2></div>
+      <p>FaceTime needs two audio libraries: <strong>EVS</strong> and <strong>AAC</strong>. Add both files using the steps below, then check that OpenBubbles recognizes them.</p>
+      <h3 id="evs">EVS: add evs.wasm</h3>
       <p>If FaceTime settings show <strong>EVS Library &mdash; Not added</strong>, OpenBubbles needs a compiled <code>evs.wasm</code> file.</p>
       <ol class="steps">
         <li><a href="https://raw.githubusercontent.com/damonto/ims-go/b0b6eef15caefe83885c33629b076dad569246e4/ims/voice/codec/evs/evs.wasm">Download evs.wasm</a> from the preserved upstream revision. Save it as <code>evs.wasm</code>.</li>
@@ -261,11 +262,7 @@ ExceptionInInitializerError</code></pre>
         <p class="sm"><a href="https://github.com/damonto/ims-go/tree/b0b6eef15caefe83885c33629b076dad569246e4/ims/voice/codec/evs">Browse the preserved EVS folder</a> &middot; <a href="https://github.com/damonto/ims-go/commit/1d697dbb680225d08d9a3a9a43a9be53cbdd6223">Read the removal commit</a></p>
       </div>
       <p class="sm muted">The preserved binary is 2,044,249 bytes (about 1.95 MiB). If your browser opens the file instead of downloading it, use its save option or right-click the download link and choose <strong>Save link as</strong>. Make sure the filename does not end in <code>.html</code> or <code>.txt</code>.</p>
-    </section>
-
-    <section id="aac">
-      <div class="eyebrow"><span class="n">03</span><span>FaceTime &middot; AAC library</span></div>
-      <div class="head"><h2>Add libfdk-aac-2.dll</h2></div>
+      <h3 id="aac">AAC: add libfdk-aac-2.dll</h3>
       <p>If FaceTime settings show <strong>AAC Library (libfdk-aac) &mdash; Not found on this computer</strong>, choose a Windows copy of the library.</p>
       <ol class="steps">
         <li><a href="https://danielnoethen.de/butt/release/1.46.0/AAC/libfdk-aac-2.dll">Download libfdk-aac-2.dll</a>. This is the Windows AAC library distributed on the <a href="https://danielnoethen.de/butt/release/1.46.0/AAC/">BUTT audio application's developer site</a>.</li>
@@ -274,11 +271,7 @@ ExceptionInInitializerError</code></pre>
         <li>Select <code>libfdk-aac-2.dll</code>, then recheck the libraries. If the missing-library message remains, fully close and reopen OpenBubbles and click <strong>Check Again</strong>.</li>
       </ol>
       <p class="sm muted">You only need the DLL from that site. There is no need to install BUTT, copy anything into Windows system folders, or register the DLL with <code>regsvr32</code>.</p>
-    </section>
-
-    <section id="check">
-      <div class="eyebrow"><span>After adding both files</span></div>
-      <div class="head"><h2>Check FaceTime</h2></div>
+      <h3 id="check">After adding both files</h3>
       <p>Return to <strong>Settings &rarr; FaceTime</strong> and click <strong>Check Again</strong>. Both missing-library messages should clear before you test a call.</p>
       <p>If a library is still missing, check the selected filename and keep the exact error message. If both libraries are recognized but a call still fails, that is a separate issue from these dependency checks.</p>
     </section>
