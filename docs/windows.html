@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Community fixes for contact sync and missing FaceTime audio libraries in the OpenBubbles Windows app.">
+<meta name="description" content="A contact-sync workaround and a separate guide to setting up third-party FaceTime audio libraries in the OpenBubbles Windows app.">
 <meta name="color-scheme" content="light dark">
-<title>OpenBubbles Windows App Bug Fixes</title>
+<title>OpenBubbles on Windows: Contacts &amp; FaceTime</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
   /* Layout: one reading column. Strong section labels, numbered steps on an
@@ -193,18 +193,18 @@
       <span class="chip cur">Updated December 11, 2026</span>
       <span class="chip">Unofficial &middot; not affiliated with OpenBubbles</span>
     </div>
-    <h1>OpenBubbles Windows App Bug Fixes</h1>
-    <p class="lede">Fix contact sync and add the two missing FaceTime audio libraries in the Windows app from the Microsoft Store.</p>
+    <h1>OpenBubbles on Windows: Contacts &amp; FaceTime</h1>
+    <p class="lede">A workaround for Google contact sync, plus instructions for setting up third-party FaceTime audio libraries in the Windows app from the Microsoft Store.</p>
     <nav class="links" aria-label="On this page">
-      <a href="#contacts">Contact sync</a>
-      <a href="#facetime">FaceTime libraries</a>
+      <a href="#contacts">Contact sync workaround</a>
+      <a href="#facetime">FaceTime setup</a>
     </nav>
   </div>
 </header>
 <main>
   <div class="wrap">
     <section id="contacts">
-      <div class="eyebrow"><span class="n">01</span><span>Contact sync</span></div>
+      <div class="eyebrow"><span class="n">01</span><span>Contact sync workaround</span></div>
       <div class="head"><h2>Get contact names syncing again</h2></div>
       <p>Use this workaround when clicking <strong>Sync Contacts &rarr; Google &rarr; Sign In with Google</strong> immediately shows <strong>&ldquo;Unknown error&rdquo;</strong>, before a browser opens.</p>
       <p>On the PC where this was confirmed, the logs showed Java failing to create an internal loopback connection while initializing Google sign-in. Changing the user&rsquo;s temporary-file folder to <code>C:\Temp\TMP</code> fixed it.</p>
@@ -245,9 +245,14 @@ ExceptionInInitializerError</code></pre>
     </section>
 
     <section id="facetime">
-      <div class="eyebrow"><span class="n">02</span><span>FaceTime</span></div>
-      <div class="head"><h2>Add the missing FaceTime libraries</h2></div>
-      <p>FaceTime needs two audio libraries: <strong>EVS</strong> and <strong>AAC</strong>. Add both files using the steps below, then check that OpenBubbles recognizes them.</p>
+      <div class="eyebrow"><span class="n">02</span><span>FaceTime setup</span></div>
+      <div class="head"><h2>Set up the FaceTime audio libraries</h2></div>
+      <div class="call note">
+        <p class="t">These libraries are supplied separately by design</p>
+        <p class="sm"><strong>This part is setup guidance, not a bug fix.</strong> OpenBubbles asks Windows users to supply the FaceTime codec libraries themselves. Copperboy, the OpenBubbles developer, explained in Discord that Windows does not include EVS or AAC-ELD decoders and that he has chosen not to distribute the desktop codecs himself.</p>
+        <p class="sm">The download links below are provided independently by this community guide, not by OpenBubbles or its developer. These are third-party plugins, not official OpenBubbles downloads. Download and use them at your own risk and follow their original license terms. Their availability here does not imply permission to redistribute them.</p>
+      </div>
+      <p>FaceTime uses <strong>EVS</strong> and <strong>AAC-ELD</strong> audio. The following steps add the <code>evs.wasm</code> and <code>libfdk-aac</code> libraries requested by the app, then check that OpenBubbles recognizes them.</p>
       <h3 id="evs">EVS: add evs.wasm</h3>
       <p>If FaceTime settings show <strong>EVS Library &mdash; Not added</strong>, OpenBubbles needs a compiled <code>evs.wasm</code> file.</p>
       <ol class="steps">
